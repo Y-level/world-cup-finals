@@ -105,6 +105,8 @@ function startDrag(e) {
     const rect = el.getBoundingClientRect();
     const offsetX = e.clientX - rect.left;
     const offsetY = e.clientY - rect.top;
+    const grabWidth = rect.width;
+    const grabHeight = rect.height;
     let moved = false;
 
     function move(ev) {
@@ -116,25 +118,27 @@ function startDrag(e) {
         if (!moved && Math.hypot(dx, dy) > 4) {
             moved = true;
 
+            el.style.width = grabWidth + 'px';
+            el.style.height = grabHeight + 'px';
+            el.style.margin = '0';
+            el.style.position = 'fixed';
+            el.style.width = '40px';
+            el.style.zIndex = String(++zIndex);
+            document.body.appendChild(el);
+
             if (!item.inBlock1) {
-                item.inBlock1 = true;
                 item.currentColor = randomFrom(movePalette);
                 el.style.background = item.currentColor;
                 el.style.outline = 'none';
-                el.style.zIndex = String(++zIndex);
-                block1.appendChild(el);
+            } else {
+                el.style.background = item.currentColor || item.baseColor;
             }
         }
 
         if (!moved) return;
 
-        const b1Rect = block1.getBoundingClientRect();
-        let left = ev.clientX - b1Rect.left - offsetX;
-        let top = ev.clientY - b1Rect.top - offsetY;
-        left = Math.max(0, Math.min(left, block1.clientWidth - el.offsetWidth));
-        top = Math.max(0, Math.min(top, block1.clientHeight - el.offsetHeight));
-        el.style.left = left + 'px';
-        el.style.top = top + 'px';
+        el.style.left = (ev.clientX - offsetX) + 'px';
+        el.style.top = (ev.clientY - offsetY) + 'px';
     }
 
     function up(ev) {
@@ -162,6 +166,11 @@ function startDrag(e) {
             return;
         }
 
+        el.style.position = '';
+        el.style.width = '';
+        el.style.height = '';
+        el.style.margin = '';
+
         const b2Rect = block2.getBoundingClientRect();
         const overBlock2 =
             ev.clientX >= b2Rect.left &&
@@ -171,12 +180,33 @@ function startDrag(e) {
 
         if (overBlock2) {
             returnToBlock2(item);
+        } else {
+             dropIntoBlock1(item, ev.clientX - offsetX, ev.clientY - offsetY);
         }
     }
 
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', up);
+}
+
+function dropIntoBlock1(item, clientLeft, clientTop) {
+    const el = item.el;
+    const b1Rect = block1.getBoundingClientRect();
+
+    item.inBlock1 = true;
+    block1.appendChild(el);
+
+    el.style.background = item.currentColor || item.baseColor;
+    el.style.outline = 'none';
+    el.style.zIndex = String(++zIndex);
+
+    let left = clientLeft - b1Rect.left;
+    let top = clientTop - b1Rect.top;
+    left = Math.max(0, Math.min(left, block1.clientWidth - el.offsetWidth));
+    top = Math.max(0, Math.min(top, block1.clientHeight - el.offsetHeight));
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
 }
 
 function returnToBlock2(item) {
@@ -186,6 +216,9 @@ function returnToBlock2(item) {
     el.style.left = '';
     el.style.top = '';
     el.style.zIndex = '';
+    el.style.width = '';
+    el.style.height = '';
+    el.style.margin = '';
     el.style.background = item.baseColor;
     el.style.outline = item.currentColor ? '2px solid ' + item.currentColor : '';
 
