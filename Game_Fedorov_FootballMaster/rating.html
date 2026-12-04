@@ -1,40 +1,6 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#34495e">
-    <title>Футбольный мастер — рейтинг</title>
-    <link rel="stylesheet" href="./css/game.css">
-</head>
-<body class="page-rating">
-    <div class="game-shell">
-        <header id="game-header">
-            <div class="game-logo">
-                <img class="logo-ball" src="./assets/football.png" alt="">
-                <span>FOOTBALL MASTER</span>
-            </div>
-            <nav class="header-actions" aria-label="Навигация">
-                <a class="btn btn-secondary" href="./index.html">На заставку</a>
-                <a class="btn btn-secondary" href="../index.html">На сайт</a>
-            </nav>
-        </header>
-
-        <main id="game-content">
-            <section class="rating-card">
-                <div class="rating-copy">
-                    <p class="section-kicker">ТАБЛИЦА РЕКОРДОВ</p>
-                    <h1>Рейтинг игроков</h1>
-                    <p>Таблица результатов будет подключена вместе с системой завершения игры и сохранением набранных очков.</p>
-                    <a class="btn btn-primary" href="./index.html">Вернуться к игре</a>
-                </div>
-                <img class="game-stage-ball" src="./assets/football.png" alt="Футбольный мяч">
-            </section>
-        </main>
-
-        <footer id="game-footer">
-            <p>Football Master 2026</p>
-        </footer>
-    </div>
-</body>
-</html>
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Football Master — рейтинг</title><link rel="stylesheet" href="./css/game.css"><link rel="stylesheet" href="./css/penalty.css"><style>
+.rating{padding:28px 20px}.rating h1{margin:0 0 8px;color:#2c4052}.rating p{color:#657987}.rating table{width:100%;border-collapse:collapse;margin:20px 0;background:#fff}.rating th,.rating td{text-align:left;padding:11px 9px;border-bottom:1px solid #e1e8ed;font-size:13px}.rating th{background:#edf3f7;color:#405a6b}.rating .empty{padding:28px;text-align:center;background:#f7fafb;border-radius:9px}.rating-actions{display:flex;gap:9px;flex-wrap:wrap}.rating-actions a{padding:10px 14px;border-radius:6px;text-decoration:none;background:#3498db;color:white;font-weight:bold}.rating-actions a:last-child{background:#e7eef3;color:#34495e}
+@media(max-width:560px){.rating{padding:20px 12px}.rating th,.rating td{font-size:11px;padding:8px 5px}}
+</style></head><body class="penalty-page"><main class="penalty-app"><header class="hud"><div class="brand"><img src="./assets/football.png" alt="">FOOTBALL MASTER</div><div class="hud-actions"><a class="secondary" href="./index.html">На старт</a></div></header><section class="rating"><h1>Рейтинг игроков</h1><p id="last-result">Последняя игра</p><div id="table-wrap"></div><div class="rating-actions"><a href="./index.html">Новая игра</a><a href="../index.html">На основной сайт</a></div></section></main><script src="./js/storage.js"></script><script>
+(function(){const list=window.GameStorage.getPlayers();const last=list[0];document.getElementById("last-result").textContent=last?`Последний сохранённый результат: ${last.name} — ${last.score} очков, пройдено уровней: ${last.completedLevels||0}.`:"Пока нет завершённых игр. Сыграй первый матч!";const wrap=document.getElementById("table-wrap");if(!list.length){wrap.innerHTML='<div class="empty">Таблица пока пуста</div>';return;}const table=document.createElement("table");table.innerHTML="<thead><tr><th>#</th><th>Игрок</th><th>Очки</th><th>Сложность</th><th>Уровни</th><th>Дата</th></tr></thead>";const body=document.createElement("tbody");list.slice().sort((a,b)=>(b.score||0)-(a.score||0)).forEach((r,i)=>{const tr=document.createElement("tr");[i+1,r.name,r.score,r.difficultyLabel||r.difficulty,r.completedLevels||0,window.GameStorage.formatDate(r.completedAt)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});body.appendChild(tr);});table.appendChild(body);wrap.appendChild(table);})();
+</script></body></html>

@@ -90,7 +90,7 @@
         showNameError(false);
 
         if (!settings) {
-            formError.textContent = "Выбери один из доступных уровней сложности.";
+            formError.textContent = "Выбери один из доступных уровней сложности";
             formError.hidden = false;
             return;
         }

@@ -1,0 +1,454 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #243746;
+}
+
+body.penalty-page {
+    min-height: 100vh;
+    background: #e8edf2;
+    overflow: hidden;
+}
+
+.penalty-app {
+    width: min(100%, 1200px);
+    min-height: 100vh;
+    margin: auto;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 24px #172b3a20;
+}
+
+.hud {
+    background: #2c4052;
+    color: #fff;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.brand img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+}
+
+.stats {
+    display: flex;
+    gap: 13px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #d9e4eb;
+}
+
+.stats b {
+    color: #fff;
+    font-size: 14px;
+    margin-left: 3px;
+}
+
+.hud-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.small-btn,
+.primary,
+.secondary {
+    border: 0;
+    border-radius: 6px;
+    padding: 9px 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.small-btn {
+    background: #e5edf3;
+    color: #263d50;
+}
+
+.small-btn.danger {
+    background: #b94a48;
+    color: #fff;
+}
+
+.taskbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 20px;
+    background: #f6f9fb;
+    border-bottom: 1px solid #dce5eb;
+}
+
+.taskbar small {
+    display: block;
+    color: #5283a2;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    font-size: 10px;
+}
+
+.taskbar strong {
+    font-size: 15px;
+}
+
+.taskbar p {
+    margin: 0;
+    color: #5d7180;
+    font-size: 12px;
+    text-align: right;
+}
+
+.field {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    flex: 1;
+    min-height: 430px;
+    height: calc(100vh - 170px);
+    max-height: 760px;
+    background: linear-gradient(180deg, #9fc8d6 0%, #dce9e9 34%, #5b9c75 34%, #377b58 100%);
+    touch-action: none;
+    user-select: none;
+}
+
+.field:before {
+    content: "";
+    position: absolute;
+    inset: 34% 0 0;
+    background: repeating-linear-gradient(90deg, transparent 0 12%, #ffffff08 12% 24%);
+    z-index: -1;
+}
+
+.field-lines {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: 35%;
+    bottom: 4%;
+    border: 1px solid #ffffff42;
+    border-bottom: 0;
+    pointer-events: none;
+}
+
+.field-lines:before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid #ffffff36;
+}
+
+.field-lines:after {
+    content: "";
+    position: absolute;
+    width: 34%;
+    height: 20%;
+    left: 33%;
+    top: 0;
+    border: 1px solid #ffffff50;
+    border-top: 0;
+}
+
+.goal {
+    position: absolute;
+    z-index: 2;
+    top: 3%;
+    left: 18%;
+    width: 64%;
+    height: 40%;
+    object-fit: fill;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 6px #17354835);
+}
+
+.target-glow {
+    position: absolute;
+    z-index: 3;
+    top: 17%;
+    left: 50%;
+    width: clamp(76px, 15%, 160px);
+    aspect-ratio: 1 / 1;
+    height: auto;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    background:
+            radial-gradient(
+                    ellipse 48% 58% at 28% 52%,
+                    rgba(150, 190, 255, 0.72) 0%,
+                    transparent 78%
+            ),
+            radial-gradient(
+                    ellipse 52% 62% at 72% 48%,
+                    rgba(160, 195, 255, 0.70) 0%,
+                    transparent 78%
+            ),
+            radial-gradient(
+                    ellipse at center,
+                    rgba(151, 185, 255, 0.90) 0%,
+                    rgba(135, 170, 245, 0.62) 43%,
+                    rgba(120, 155, 230, 0.28) 68%,
+                    transparent 82%
+            );
+    filter: blur(3px);
+    box-shadow: 0 0 28px rgba(145, 180, 255, 0.55);
+    opacity: 1;
+    pointer-events: none;
+    animation: target-haze 2.8s ease-in-out infinite;
+}
+
+.keeper {
+    position: absolute;
+    z-index: 4;
+    top: 17%;
+    left: 50%;
+    width: clamp(72px, 11vw, 120px);
+    height: clamp(82px, 14vw, 145px);
+    object-fit: contain;
+    transform: translateX(-50%);
+    transform-origin: 50% 85%;
+    pointer-events: none;
+    transition: left 0.22s ease, top 0.22s ease, transform 0.22s ease;
+}
+
+.ball {
+    position: absolute;
+    z-index: 6;
+    left: 50%;
+    top: 82%;
+    width: clamp(42px, 6vw, 64px);
+    height: auto;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 7px 4px #16301d55);
+    cursor: grab;
+    touch-action: none;
+}
+
+.ball.flying {
+    cursor: default;
+}
+
+.trajectory {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+#aimPath {
+    fill: none;
+    stroke: #80f0ed;
+    stroke-width: 5;
+    stroke-dasharray: 13 10;
+    stroke-linecap: round;
+    filter: drop-shadow(0 2px 3px #153c50);
+    opacity: 0.95;
+}
+
+.power-wrap {
+    position: absolute;
+    z-index: 7;
+    left: 50%;
+    top: 91%;
+    transform: translateX(-50%);
+    width: min(220px, 45%);
+    pointer-events: none;
+}
+
+.power-label {
+    display: flex;
+    justify-content: space-between;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    text-shadow: 0 1px 3px #183a2a;
+    margin-bottom: 5px;
+}
+
+.power-track {
+    height: 8px;
+    border-radius: 20px;
+    background: #163e345c;
+    overflow: hidden;
+    border: 1px solid #ffffff65;
+}
+
+#powerFill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #7bd6b0, #f6d16b, #e77960);
+    transition: width 0.04s linear;
+}
+
+.hint {
+    padding: 10px 16px;
+    text-align: center;
+    color: #687b88;
+    background: #f7fafb;
+    font-size: 12px;
+}
+
+.overlay {
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #142b3ac9;
+    padding: 18px;
+}
+
+.overlay[hidden] {
+    display: none;
+}
+
+.dialog {
+    width: min(360px, 100%);
+    padding: 24px;
+    border-radius: 12px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 15px 50px #10283855;
+}
+
+.dialog h2 {
+    margin: 0 0 9px;
+    color: #2c4052;
+}
+
+.dialog p {
+    color: #617482;
+    font-size: 14px;
+}
+
+.primary {
+    background: #3498db;
+    color: #fff;
+    display: block;
+    width: 100%;
+    margin: 16px 0 10px;
+}
+
+.secondary {
+    display: inline-block;
+    color: #466174;
+    background: #edf3f7;
+    margin: 4px;
+}
+
+@keyframes target-haze {
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0.85;
+    }
+    50% {
+        transform: translate(-50%, -50%) scale(1.04);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 650px) {
+    .hud {
+        gap: 9px;
+        padding: 9px 11px;
+    }
+
+    .brand {
+        font-size: 11px;
+    }
+
+    .stats {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 5px;
+        font-size: 10px;
+    }
+
+    .stats b {
+        font-size: 12px;
+    }
+
+    .small-btn {
+        padding: 8px 9px;
+        font-size: 11px;
+    }
+
+    .taskbar {
+        align-items: flex-start;
+        padding: 9px 12px;
+    }
+
+    .taskbar p {
+        max-width: 45%;
+        font-size: 11px;
+    }
+
+    .field {
+        height: calc(100dvh - 205px);
+        min-height: 380px;
+    }
+
+    .goal {
+        left: 10%;
+        width: 80%;
+        height: 38%;
+        top: 5%;
+    }
+
+    .keeper {
+        top: 18%;
+    }
+
+    .ball {
+        top: 82%;
+    }
+
+    .power-wrap {
+        top: 91%;
+    }
+
+    .target-glow {
+        width: clamp(70px, 22%, 120px);
+    }
+
+    .hint {
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .target-glow {
+        animation: none;
+    }
+}
