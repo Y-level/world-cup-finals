@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#34495e">
+    <title>Футбольный мастер — игра</title>
+    <link rel="stylesheet" href="./css/game.css">
+</head>
+<body class="page-game">
+    <div class="game-shell">
+        <header id="game-header">
+            <div class="game-logo">
+                <img class="logo-ball" src="./assets/football.png" alt="">
+                <span>FOOTBALL MASTER</span>
+            </div>
+            <nav class="header-actions" aria-label="Навигация">
+                <a class="btn btn-secondary" href="./index.html">На заставку</a>
+                <a class="btn btn-secondary" href="../index.html">На сайт</a>
+            </nav>
+        </header>
+
+        <main id="game-content">
+            <section class="game-stage-card">
+                <div class="game-stage-copy">
+                    <p class="section-kicker">ИГРОВОЙ МОДУЛЬ</p>
+                    <h1>Добро пожаловать на поле, <span id="game-player-name">игрок</span>!</h1>
+                    <p>Сложность: <strong id="game-difficulty">Обычный</strong></p>
+                    <p>Визуальная основа игровой страницы готова. На следующем этапе сюда подключаются три игровых режима, таймер, задания и подсчёт очков.</p>
+                    <a class="btn btn-primary" href="./index.html">Вернуться к заставке</a>
+                </div>
+                <img class="game-stage-ball" src="./assets/football.png" alt="Футбольный мяч">
+            </section>
+        </main>
+
+        <footer id="game-footer">
+            <p>Football Master 2026</p>
+        </footer>
+    </div>
+
+    <script src="./js/storage.js" defer></script>
+    <script src="./js/game-shell.js" defer></script>
+</body>
+</html>

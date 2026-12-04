@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#34495e">
+    <title>Футбольный мастер - старт игры</title>
+    <link rel="stylesheet" href="./css/game.css">
+</head>
+<body class="page-splash">
+    <div class="game-shell">
+        <header class="splash-hero">
+            <div class="splash-topbar">
+                <div class="splash-brand" aria-label="Football Master">
+                    <img class="brand-ball" src="./assets/football.png" alt="">
+                    <span>FOOTBALL MASTER</span>
+                </div>
+                <a class="site-return" href="../index.html">На основной сайт</a>
+            </div>
+
+            <div class="splash-hero-copy">
+                <p class="eyebrow">ФУТБОЛЬНАЯ ИГРА</p>
+                <h1>Футбольный мастер</h1>
+                <p class="splash-subtitle">
+                    Проверь точность удара, реакцию и умение рассчитывать силу.
+                    Пройди три испытания и попади в таблицу рекордов!
+                </p>
+            </div>
+
+            <div class="splash-field" aria-hidden="true">
+                <span class="field-halfway-line"></span>
+                <span class="field-center-circle"></span>
+                <img class="field-ball" src="./assets/football.png" alt="">
+            </div>
+        </header>
+
+        <main id="game-content" class="splash-content">
+            <section class="splash-intro" aria-labelledby="start-heading">
+                <div>
+                    <p class="section-kicker">НАЧАЛО ИГРЫ</p>
+                    <h2 id="start-heading">Готов выйти на поле?</h2>
+                    <p class="splash-lead">Укажи имя, выбери сложность - и начинай игру</p>
+                </div>
+            </section>
+
+            <form id="login-form" class="splash-form" novalidate>
+                <div class="field">
+                    <label for="player-name">Имя игрока</label>
+                    <input
+                        id="player-name"
+                        name="playerName"
+                        type="text"
+                        maxlength="20"
+                        minlength="2"
+                        required
+                        autocomplete="nickname"
+                        placeholder="Например, Иван"
+                        aria-describedby="name-hint name-error"
+                    >
+                    <p id="name-hint" class="form-hint">От 2 до 20 символов.</p>
+                    <p id="name-error" class="form-error" role="alert" hidden>
+                        Введи имя длиной от 2 до 20 символов.
+                    </p>
+                </div>
+
+                <div class="field">
+                    <label for="difficulty">Уровень сложности</label>
+                    <select id="difficulty" name="difficulty">
+                        <option value="easy">Легкий</option>
+                        <option value="normal" selected>Обычный</option>
+                        <option value="hard">Сложный</option>
+                    </select>
+                    <p id="difficulty-hint" class="form-hint" aria-live="polite"></p>
+                </div>
+
+                <p id="form-error" class="form-error form-error-wide" role="alert" hidden>
+                    Не удалось сохранить игру в памяти браузера. Разреши сохранение данных сайта и попробуй ещё раз.
+                </p>
+
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Начать игру</button>
+                    <a href="./rating.html" class="btn btn-secondary">Рейтинг игроков</a>
+                </div>
+            </form>
+
+            <section class="rules" aria-labelledby="rules-heading">
+                <div class="rules-heading-row">
+                    <span class="rules-icon" aria-hidden="true">⚽</span>
+                    <div>
+                        <p class="section-kicker">ПЕРЕД СТАРТОМ</p>
+                        <h2 id="rules-heading">Три футбольных испытания</h2>
+                    </div>
+                </div>
+                <ol class="rules-list">
+                    <li>
+                        <strong>Пенальти.</strong>
+                        Подбери силу удара и направь мяч в нужную часть ворот.
+                    </li>
+                    <li>
+                        <strong>Передача мяча.</strong>
+                        Перемещай игрока и лови мяч, который передаёт партнёр.
+                    </li>
+                    <li>
+                        <strong>Удар через сетку.</strong>
+                        Рассчитай усилие: слабый удар не перелетит сетку, а слишком сильный уйдёт в аут.
+                    </li>
+                </ol>
+                <p class="rules-note">
+                    Время ограничено. За точные действия начисляются очки, за ошибки снимаются штрафные баллы.
+                    Следующий уровень откроется после успешного прохождения предыдущего.
+                </p>
+            </section>
+        </main>
+
+        <footer id="game-footer">
+            <p>Football Master 2026</p>
+        </footer>
+    </div>
+
+    <script src="./js/storage.js" defer></script>
+    <script src="./js/splash.js" defer></script>
+</body>
+</html>

@@ -7,7 +7,7 @@
         { href: 'tasks/task2.html', text: 'Задание 2' },
         { href: 'tasks/task3.html', text: 'Задание 3' },
         { href: 'tasks/task4.html', text: 'Задание 4' },
-        { href: 'coursework.html',  text: 'Курсовая работа' }
+        { href: 'Game_Fedorov_FootballMaster/index.html', text: 'Курсовая работа - Football Master' }
     ];
 
     const nav = document.getElementById('menu');
@@ -16,6 +16,12 @@
     const page = location.pathname.split('/').pop() || 'index.html';
     const taskPages = ['task1.html', 'task2.html', 'task3.html', 'task4.html'];
     const base = taskPages.includes(page) ? '../' : '';
+
+    function normalize(p) {
+        return p.endsWith('/') ? p + 'index.html' : p;
+    }
+
+    const currentPath = normalize(location.pathname);
 
     const title = document.createElement('p');
     title.className = 'menu-title';
@@ -30,8 +36,7 @@
         a.href        = base + item.href;
         a.textContent = item.text;
 
-        const fileName = item.href.split('/').pop();
-        if (fileName === page) {
+        if (normalize(a.pathname) === currentPath) {
             a.classList.add('active');
         }
 
