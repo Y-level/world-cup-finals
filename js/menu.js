@@ -7,7 +7,7 @@
         { href: 'tasks/task2.html', text: 'Задание 2' },
         { href: 'tasks/task3.html', text: 'Задание 3' },
         { href: 'tasks/task4.html', text: 'Задание 4' },
-        { href: 'Game_Fedorov_FootballMaster/index.html', text: 'Курсовая работа - Football Master' }
+        { href: 'Game_Fedorov_FootballMaster/index.html', text: 'Football Master' }
     ];
 
     const nav = document.getElementById('menu');

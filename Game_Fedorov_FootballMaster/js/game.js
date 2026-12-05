@@ -211,7 +211,7 @@
         const requirements = currentRequirements();
         setText(
             "goalText",
-            `Забей минимум ${requirements.goals} из ${ROUNDS_PER_LEVEL}, из них не менее ${requirements.targetGoals} — в подсвеченную область`
+            `Забей минимум ${requirements.goals} из ${ROUNDS_PER_LEVEL}, из них не менее ${requirements.targetGoals} - в подсвеченную область`
         );
 
         target.x = randomBetween(30, 70) * 10;
@@ -810,7 +810,7 @@
     function pause() {
         if (finished || paused) return;
         if (phase === "aim") {
-            cancelAim("Удар отменён. Нажми на мяч, чтобы попробовать ещё раз");
+            cancelAim("Удар отменен. Нажми на мяч, чтобы попробовать еще раз");
         }
 
         paused = true;
@@ -902,11 +902,11 @@
             };
         } else if (level === 3 && passed) {
             setText("resultTitle", "Игра пройдена!");
-            setText("resultText", `Все три уровня завершены. ${resultDetails} Итоговый счёт: ${score}.`);
+            setText("resultText", `Все три уровня завершены. ${resultDetails} Итоговый счет: ${score}.`);
             $("continueBtn").hidden = true;
             $("restartBtn").hidden = false;
         } else {
-            setText("resultTitle", timeUp ? "Время вышло" : "Уровень завершён");
+            setText("resultTitle", timeUp ? "Время вышло" : "Уровень завершен");
             setText("resultText", `Уровень не пройден. ${resultDetails} Следующий уровень останется закрытым.`);
             $("continueBtn").hidden = true;
             $("restartBtn").hidden = false;
@@ -936,7 +936,7 @@
             history: []
         });
         if (!window.GameStorage.saveSession(session)) {
-            setText("resultText", "Не удалось начать новую игру. Проверь доступ к сохранению данных сайта и попробуй ещё раз.");
+            setText("resultText", "Не удалось начать новую игру. Проверь доступ к сохранению данных сайта и попробуй еще раз");
             return;
         }
         location.href = "./game.html";
@@ -951,11 +951,11 @@
     field.addEventListener("pointermove", moveAim);
     field.addEventListener("pointerup", finishAim);
     field.addEventListener("pointercancel", () => {
-        cancelAim("Жест отменён. Попробуй ещё раз");
+        cancelAim("Жест отменен. Попробуй еще раз");
     });
 
     window.addEventListener("blur", () => {
-        cancelAim("Удар отменён. Нажми на мяч, чтобы попробовать ещё раз");
+        cancelAim("Удар отменен. Нажми на мяч, чтобы попробовать еще раз");
     });
 
     newRound();
