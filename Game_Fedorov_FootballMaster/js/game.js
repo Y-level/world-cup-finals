@@ -17,6 +17,8 @@
     const TARGET_RADIUS_X = 80;
     const TARGET_RADIUS_Y = 48;
     const POWER_DURATION = 1150;
+    const MAX_DRAW_LENGTH = 680;
+    const MAX_DRAW_POINTS = 240;
     const LEVEL_REQUIREMENTS = [
         { goals: 5, targetGoals: 3 },
         { goals: 5, targetGoals: 3 },
@@ -193,6 +195,9 @@
         advancePending = false;
 
         phase = "ready";
+        if (resultTimeout) { clearTimeout(resultTimeout); resultTimeout = 0; }
+        const shotResult = $("shotResult");
+        if (shotResult) shotResult.className = "shot-result";
         drag = null;
         flightState = null;
         cancelAnimationFrame(animationId);
@@ -217,7 +222,7 @@
         $("targetGlow").style.left = `${target.x / VIEW_WIDTH * 100}%`;
         $("targetGlow").style.top = `${target.y / VIEW_HEIGHT * 100}%`;
 
-        setText("feedback", "Зажми мяч, веди курсор к воротам и отпусти");
+        setText("feedback", "");
         updateHud();
     }
 
@@ -238,15 +243,32 @@
     }
 
     function appendAimPoint(point) {
-        if (!drag) return;
+        if (!drag || drag.length >= MAX_DRAW_LENGTH) return false;
         const previous = drag.points[drag.points.length - 1];
-        if (Math.hypot(point.x - previous.x, point.y - previous.y) < 2.5) return;
+        const distance = pointDistance(previous, point);
+        if (distance < 2.5) return false;
 
-        drag.points.push(point);
-        if (drag.points.length > 240) {
-            drag.points = drag.points.filter((item, index) => index === 0 || index % 2 === 0);
+        const remaining = MAX_DRAW_LENGTH - drag.length;
+        const acceptedDistance = Math.min(distance, remaining);
+        const ratio = acceptedDistance / distance;
+        const acceptedPoint = {
+            x: previous.x + (point.x - previous.x) * ratio,
+            y: previous.y + (point.y - previous.y) * ratio
+        };
+
+        drag.points.push(acceptedPoint);
+        drag.length += acceptedDistance;
+        if (drag.points.length > MAX_DRAW_POINTS) {
+            const reduced = [];
+            const step = (drag.points.length - 1) / (MAX_DRAW_POINTS - 1);
+            for (let index = 0; index < MAX_DRAW_POINTS; index++) {
+                reduced.push(drag.points[Math.round(index * step)]);
+            }
+            drag.points = reduced;
         }
-        drag.last = point;
+        drag.last = acceptedPoint;
+        drag.limitReached = acceptedDistance < distance || drag.length >= MAX_DRAW_LENGTH;
+        return true;
     }
 
     function startAim(event) {
@@ -265,7 +287,9 @@
         drag = {
             pointerId: event.pointerId,
             points: [{ x: BALL_START.x, y: BALL_START.y }],
-            last: { x: BALL_START.x, y: BALL_START.y }
+            last: { x: BALL_START.x, y: BALL_START.y },
+            length: 0,
+            limitReached: false
         };
 
         setPath([]);
@@ -285,119 +309,228 @@
         if (phase !== "aim" || !drag || event.pointerId !== drag.pointerId) return;
         event.preventDefault();
 
-        appendAimPoint(pointFromEvent(event));
-        setPath(drag.points);
+        if (appendAimPoint(pointFromEvent(event))) {
+            setPath(smoothStroke(drag.points));
+        }
     }
 
-    function calculateShotAim(points) {
-        const origin = points[0] || BALL_START;
-        const endpoint = points[points.length - 1] || BALL_START;
-        let pathLength = 0;
-        let initialVector = null;
-        let previousDirection = null;
-        let directionChanges = 0;
+    function pointDistance(a, b) {
+        return Math.hypot(b.x - a.x, b.y - a.y);
+    }
 
+    function resamplePath(points, count) {
+        if (!points || points.length < 2) return points ? points.slice() : [];
+
+        const lengths = [0];
+        let totalLength = 0;
         for (let index = 1; index < points.length; index++) {
-            const point = points[index];
-            const previous = points[index - 1];
-            const dx = point.x - previous.x;
-            const dy = point.y - previous.y;
-            const segmentLength = Math.hypot(dx, dy);
-            pathLength += segmentLength;
-
-            if (!initialVector && pathLength >= 24) {
-                initialVector = {
-                    x: point.x - origin.x,
-                    y: point.y - origin.y
-                };
-            }
-
-            if (segmentLength >= 7) {
-                const direction = { x: dx / segmentLength, y: dy / segmentLength };
-                if (previousDirection) {
-                    const dot = previousDirection.x * direction.x + previousDirection.y * direction.y;
-                    if (dot < 0.55) directionChanges++;
-                }
-                previousDirection = direction;
-            }
+            totalLength += pointDistance(points[index - 1], points[index]);
+            lengths.push(totalLength);
         }
 
-        const directVector = { x: endpoint.x - origin.x, y: endpoint.y - origin.y };
-        if (!initialVector) initialVector = directVector;
+        if (totalLength < 0.001) return Array.from({ length: count }, () => ({ ...points[0] }));
 
-        const directLength = Math.hypot(directVector.x, directVector.y);
-        const initialLength = Math.hypot(initialVector.x, initialVector.y);
-        const initialUnit = initialLength
-            ? { x: initialVector.x / initialLength, y: initialVector.y / initialLength }
-            : { x: 0, y: -1 };
-        const directUnit = directLength
-            ? { x: directVector.x / directLength, y: directVector.y / directLength }
-            : initialUnit;
-        const directionDot = initialUnit.x * directUnit.x + initialUnit.y * directUnit.y;
-        const curveRatio = pathLength / Math.max(directLength, 1);
-
-        let signedDeviation = 0;
-        let maxDeviation = 0;
-        for (const point of points) {
-            const relativeX = point.x - origin.x;
-            const relativeY = point.y - origin.y;
-            const cross = directVector.x * relativeY - directVector.y * relativeX;
-            const deviation = directLength ? cross / directLength : 0;
-            if (Math.abs(deviation) > maxDeviation) {
-                maxDeviation = Math.abs(deviation);
-                signedDeviation = deviation;
-            }
+        const result = [];
+        let segment = 1;
+        for (let index = 0; index < count; index++) {
+            const wanted = totalLength * index / (count - 1);
+            while (segment < lengths.length - 1 && lengths[segment] < wanted) segment++;
+            const startLength = lengths[segment - 1];
+            const segmentLength = Math.max(0.001, lengths[segment] - startLength);
+            const t = clamp((wanted - startLength) / segmentLength, 0, 1);
+            const a = points[segment - 1];
+            const b = points[segment];
+            result.push({
+                x: a.x + (b.x - a.x) * t,
+                y: a.y + (b.y - a.y) * t
+            });
         }
+        result[0] = { ...points[0] };
+        result[result.length - 1] = { ...points[points.length - 1] };
+        return result;
+    }
 
-        const directionReversed = directionDot < 0.48 || directionChanges >= 3;
-        const excessiveCurve = curveRatio > 1.52 || directionReversed || directLength < pathLength * 0.48;
-        let aimX = endpoint.x;
-        let aimY = endpoint.y;
-        let curveX = clamp(signedDeviation * 1.35, -92, 92);
-        let unstable = false;
-
-        if (excessiveCurve) {
-            const goalPlaneY = 160;
-            if (initialUnit.y < -0.12) {
-                const scale = (goalPlaneY - BALL_START.y) / initialVector.y;
-                aimX = BALL_START.x + initialVector.x * scale;
-            } else {
-                aimX = BALL_START.x + Math.sign(initialUnit.x || signedDeviation || 1) * 900;
-            }
-            aimY = goalPlaneY;
-            const side = Math.sign(signedDeviation || initialUnit.x || 1);
-            const lossOfControl = clamp((curveRatio - 1.25) * 115 + maxDeviation * 0.22, 50, 175);
-            aimX += side * lossOfControl;
-            curveX = side * clamp(45 + maxDeviation * 0.35, 45, 105);
-            unstable = true;
-        } else {
-            const smoothCurve = clamp(maxDeviation / 110, 0, 1);
-            curveX *= smoothCurve;
-        }
-
+    function catmullRomPoint(p0, p1, p2, p3, t) {
+        const t2 = t * t;
+        const t3 = t2 * t;
         return {
-            x: aimX,
-            y: aimY,
-            curveX,
-            arcHeight: clamp(76 + (1 - (aimY / VIEW_HEIGHT)) * 34, 72, 112),
-            unstable
+            x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
         };
     }
 
-    function getShotPosition(aim, progress) {
-        const arc = Math.sin(Math.PI * progress);
+    function smoothStroke(points) {
+        const cleaned = [];
+        for (const point of points || []) {
+            if (!cleaned.length || pointDistance(cleaned[cleaned.length - 1], point) >= 3.5) {
+                cleaned.push({ x: point.x, y: point.y });
+            }
+        }
+
+        if (cleaned.length < 2) return [{ ...BALL_START }, { ...BALL_START }];
+
+        if (cleaned.length > 84) {
+            const reduced = [];
+            const step = (cleaned.length - 1) / 83;
+            for (let index = 0; index < 84; index++) {
+                reduced.push(cleaned[Math.round(index * step)]);
+            }
+            cleaned.splice(0, cleaned.length, ...reduced);
+        }
+
+        const filtered = cleaned.map((point, index) => {
+            if (index === 0 || index === cleaned.length - 1) return { ...point };
+            const previous = cleaned[index - 1];
+            const next = cleaned[index + 1];
+            return {
+                x: previous.x * 0.2 + point.x * 0.6 + next.x * 0.2,
+                y: previous.y * 0.2 + point.y * 0.6 + next.y * 0.2
+            };
+        });
+
+        const dense = [filtered[0]];
+        for (let index = 0; index < filtered.length - 1; index++) {
+            const p0 = filtered[Math.max(0, index - 1)];
+            const p1 = filtered[index];
+            const p2 = filtered[index + 1];
+            const p3 = filtered[Math.min(filtered.length - 1, index + 2)];
+            for (let step = 1; step <= 6; step++) {
+                dense.push(catmullRomPoint(p0, p1, p2, p3, step / 6));
+            }
+        }
+
+        return resamplePath(dense, 64);
+    }
+
+    function analyzeStrokeCurvature(stroke) {
+        const start = BALL_START;
+        const end = stroke[stroke.length - 1] || BALL_START;
+        const chordX = end.x - start.x;
+        const chordY = end.y - start.y;
+        const chordLen = Math.max(Math.hypot(chordX, chordY), 1);
+
+        let maxAbsDeviation = 0;
+        let signedMaxDeviation = 0;
+
+        for (let index = 1; index < stroke.length - 1; index++) {
+            const p = stroke[index];
+            const deviation = (chordX * (p.y - start.y) - chordY * (p.x - start.x)) / chordLen;
+            if (Math.abs(deviation) > maxAbsDeviation) {
+                maxAbsDeviation = Math.abs(deviation);
+                signedMaxDeviation = deviation;
+            }
+        }
+
+        const curveRatio = signedMaxDeviation / Math.max(chordLen * 0.15, 50);
+        return clamp(curveRatio, -1.3, 1.3);
+    }
+
+    function applyAimAssist(rawX, rawY) {
+        let aimX = rawX;
+        let aimY = rawY;
+
+        const assistXRange = 70;
+        const assistYRange = 55;
+
+        if (aimX < GOAL.left) {
+            const gap = GOAL.left - aimX;
+            if (gap < assistXRange) {
+                const weight = 1 - gap / assistXRange;
+                const target = GOAL.left + 25;
+                aimX += (target - aimX) * weight;
+            }
+        } else if (aimX > GOAL.right) {
+            const gap = aimX - GOAL.right;
+            if (gap < assistXRange) {
+                const weight = 1 - gap / assistXRange;
+                const target = GOAL.right - 25;
+                aimX += (target - aimX) * weight;
+            }
+        }
+
+        if (aimY > GOAL.bottom) {
+            const gap = aimY - GOAL.bottom;
+            if (gap < assistYRange) {
+                const weight = 1 - gap / assistYRange;
+                const target = GOAL.bottom - 22;
+                aimY += (target - aimY) * weight;
+            }
+        } else if (aimY < GOAL.top) {
+            const gap = GOAL.top - aimY;
+            if (gap < assistYRange) {
+                const weight = 1 - gap / assistYRange;
+                const target = GOAL.top + 20;
+                aimY += (target - aimY) * weight;
+            }
+        }
+
+        aimX = clamp(aimX, GOAL.left - 95, GOAL.right + 95);
+        aimY = clamp(aimY, GOAL.top - 45, GOAL.bottom + 85);
+
+        return { x: aimX, y: aimY };
+    }
+
+    function calculateShotAim(points) {
+        const stroke = smoothStroke(points);
+        const endpoint = stroke[stroke.length - 1] || BALL_START;
+        const curvature = analyzeStrokeCurvature(stroke);
+        const assisted = applyAimAssist(endpoint.x, endpoint.y);
+        const chordLen = pointDistance(BALL_START, endpoint);
+
         return {
-            x: BALL_START.x + (aim.x - BALL_START.x) * progress + aim.curveX * arc,
-            y: BALL_START.y + (aim.y - BALL_START.y) * progress - aim.arcHeight * arc
+            x: assisted.x,
+            y: assisted.y,
+            stroke,
+            strokeLength: chordLen,
+            magnusBase: curvature * 11,
+            usedFallback: false
         };
     }
 
     function buildShotPath(aim) {
-        const points = [];
-        for (let index = 0; index <= 28; index++) {
-            points.push(getShotPosition(aim, index / 28));
+        const start = { x: BALL_START.x, y: BALL_START.y };
+        const end = { x: aim.x, y: aim.y };
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const length = Math.max(Math.hypot(dx, dy), 1);
+        const perpX = -dy / length;
+        const perpY = dx / length;
+        const midX = (start.x + end.x) / 2;
+        const midY = (start.y + end.y) / 2;
+        const bend = clamp(aim.magnus * 8, -80, 80);
+        const lift = aim.lift;
+        const ctrlX = midX + perpX * bend;
+        const ctrlY = midY + perpY * bend - lift * 2;
+
+        const dense = [];
+        const samples = 96;
+        for (let index = 0; index <= samples; index++) {
+            const t = index / samples;
+            const mt = 1 - t;
+            dense.push({
+                x: mt * mt * start.x + 2 * mt * t * ctrlX + t * t * end.x,
+                y: mt * mt * start.y + 2 * mt * t * ctrlY + t * t * end.y
+            });
         }
-        return points;
+
+        const trajectory = resamplePath(dense, 64);
+        trajectory[0] = { ...BALL_START };
+        trajectory[trajectory.length - 1] = { x: aim.x, y: aim.y };
+        return trajectory;
+    }
+
+    function getShotPosition(aim, progress) {
+        const trajectory = aim.trajectory;
+        const scaled = clamp(progress, 0, 1) * (trajectory.length - 1);
+        const index = Math.floor(scaled);
+        const nextIndex = Math.min(trajectory.length - 1, index + 1);
+        const mix = scaled - index;
+        const a = trajectory[index];
+        const b = trajectory[nextIndex];
+        return {
+            x: a.x + (b.x - a.x) * mix,
+            y: a.y + (b.y - a.y) * mix
+        };
     }
 
     function keeperSettings() {
@@ -474,7 +607,7 @@
 
         const furthestPoint = points.reduce((best, point) => {
             return Math.hypot(point.x - BALL_START.x, point.y - BALL_START.y) >
-                Math.hypot(best.x - BALL_START.x, best.y - BALL_START.y) ? point : best;
+            Math.hypot(best.x - BALL_START.x, best.y - BALL_START.y) ? point : best;
         }, points[0]);
         const furthestDistance = Math.hypot(
             furthestPoint.x - BALL_START.x,
@@ -491,11 +624,20 @@
         }
 
         const strength = clamp(heldMs / POWER_DURATION, 0.32, 1);
-        const aim = { ...aimPoint, strength };
+        const aim = {
+            ...aimPoint,
+            strength,
+            lift: 10 + strength * 16,
+            magnus: aimPoint.magnusBase * (0.68 + strength * 0.32)
+        };
+        aim.trajectory = buildShotPath(aim);
+        aim.flightLength = aim.trajectory.reduce((length, point, index) => {
+            return index ? length + pointDistance(aim.trajectory[index - 1], point) : length;
+        }, 0);
 
         powerFill.style.width = `${Math.round(strength * 100)}%`;
         setText("powerValue", `${Math.round(strength * 100)}%`);
-        setPath(buildShotPath(aim));
+        setPath(aim.trajectory);
 
         phase = "flight";
         launch(aim);
@@ -503,7 +645,7 @@
 
     function launch(aim) {
         ball.classList.add("flying");
-        const duration = 650 - aim.strength * 190;
+        const duration = clamp(440 + aim.flightLength * 0.38 - aim.strength * 125, 470, 780);
         const keeperPlan = makeKeeperPlan(aim);
 
         flightState = {
@@ -532,8 +674,8 @@
             const position = getShotPosition(aim, progress);
             const x = position.x;
             const y = position.y;
-            const scale = 1 - 0.48 * progress;
-            const rotation = 760 * progress + aim.curveX * progress * 0.8;
+            const scale = 1 - 0.4 * progress;
+            const rotation = 760 * progress + aim.magnus * progress * 3.2;
 
             ball.style.left = `${x / VIEW_WIDTH * rect.width}px`;
             ball.style.top = `${y / VIEW_HEIGHT * rect.height}px`;
@@ -557,6 +699,20 @@
         const normalizedX = (aim.x - target.x) / TARGET_RADIUS_X;
         const normalizedY = (aim.y - target.y) / TARGET_RADIUS_Y;
         return normalizedX * normalizedX + normalizedY * normalizedY <= 1;
+    }
+
+    let resultTimeout = 0;
+
+    function showShotResult(outcome) {
+        const result = $("shotResult");
+        if (!result) return;
+        if (resultTimeout) clearTimeout(resultTimeout);
+        result.textContent = outcome === "Гол" ? "ГОЛ" : outcome === "Вратарь отбил мяч" ? "СЕЙВ" : "МИМО";
+        result.className = `shot-result visible ${outcome === "Гол" ? "is-goal" : outcome === "Вратарь отбил мяч" ? "is-save" : "is-miss"}`;
+        resultTimeout = setTimeout(() => {
+            result.classList.remove("visible");
+            resultTimeout = 0;
+        }, 720);
     }
 
     function resolveShot(aim, keeperPlan) {
@@ -608,13 +764,8 @@
             targetHit: targetGoal
         });
 
-        const feedback = targetGoal
-            ? `Гол в цель! · +${points} очков`
-            : outcome === "Гол"
-                ? `Гол! Попади в подсвеченную область для бонуса · +${points} очков`
-                : `${outcome} · ${points} очков`;
-
-        setText("feedback", feedback);
+        setText("feedback", `+${points} очков`);
+        showShotResult(outcome);
         updateHud();
         save();
 

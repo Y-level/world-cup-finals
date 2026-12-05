@@ -123,6 +123,10 @@ body.penalty-page {
     text-align: right;
 }
 
+.taskbar p:empty {
+    display: none;
+}
+
 .field {
     position: relative;
     isolation: isolate;
@@ -190,11 +194,10 @@ body.penalty-page {
 .target-glow {
     position: absolute;
     z-index: 3;
-    top: 17%;
     left: 50%;
-    width: clamp(76px, 15%, 160px);
-    aspect-ratio: 1 / 1;
-    height: auto;
+    top: 17%;
+    width: clamp(72px, 10vw, 128px);
+    height: clamp(72px, 10vw, 128px);
     transform: translate(-50%, -50%);
     border: 0;
     border-radius: 50%;
@@ -216,9 +219,9 @@ body.penalty-page {
                     rgba(120, 155, 230, 0.28) 68%,
                     transparent 82%
             );
-    filter: blur(3px);
+    filter: blur(4px);
     box-shadow: 0 0 28px rgba(145, 180, 255, 0.55);
-    opacity: 1;
+    opacity: 0.9;
     pointer-events: none;
     animation: target-haze 2.8s ease-in-out infinite;
 }
@@ -365,15 +368,53 @@ body.penalty-page {
     margin: 4px;
 }
 
+.shot-result {
+    position: absolute;
+    z-index: 12;
+    left: 50%;
+    top: 48%;
+    transform: translate(-50%, -42%);
+    padding: 9px 20px;
+    border: 1px solid #ffffff35;
+    border-radius: 7px;
+    background: #203746d9;
+    color: #fff;
+    font-size: clamp(17px, 2.2vw, 24px);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    box-shadow: 0 5px 18px #10283828;
+}
+
+.shot-result.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+}
+
+.shot-result.is-goal {
+    color: #e5f0e8;
+}
+
+.shot-result.is-save {
+    color: #e8edf1;
+}
+
+.shot-result.is-miss {
+    color: #eadfda;
+}
+
 @keyframes target-haze {
     0%,
     100% {
-        transform: translate(-50%, -50%) scale(0.96);
-        opacity: 0.85;
+        transform: translate(-50%, -50%) scale(0.97);
+        opacity: 0.8;
     }
+
     50% {
-        transform: translate(-50%, -50%) scale(1.04);
-        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.03);
+        opacity: 0.92;
     }
 }
 
@@ -438,10 +479,6 @@ body.penalty-page {
         top: 91%;
     }
 
-    .target-glow {
-        width: clamp(70px, 22%, 120px);
-    }
-
     .hint {
         font-size: 10px;
     }
@@ -450,5 +487,9 @@ body.penalty-page {
 @media (prefers-reduced-motion: reduce) {
     .target-glow {
         animation: none;
+    }
+
+    .shot-result {
+        transition: none;
     }
 }

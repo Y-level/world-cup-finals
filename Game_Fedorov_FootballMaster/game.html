@@ -18,7 +18,7 @@
     <div class="hud-actions"><button id="pauseBtn" class="small-btn">Пауза</button><button id="finishBtn" class="small-btn danger">Завершить уровень</button></div>
   </header>
 
-  <section class="taskbar"><div><small>ПОПЫТКА <span id="round">1</span>/10</small><strong id="goalText">Забей минимум 5 из 10; 3 гола — в подсвеченную область</strong></div><p id="feedback" aria-live="polite">Зажми мяч, нарисуй траекторию и отпусти</p></section>
+  <section class="taskbar"><div><small>ПОПЫТКА <span id="round">1</span>/10</small><strong id="goalText">Забей минимум 5 из 10; 3 гола — в подсвеченную область</strong></div><p id="feedback" aria-live="polite"></p></section>
 
   <section id="field" class="field" aria-label="Игровое поле">
     <div class="field-lines" aria-hidden="true"></div>
@@ -29,6 +29,7 @@
       <path id="aimPath" d="" />
     </svg>
     <img id="ball" class="ball" src="./assets/football.png" alt="Футбольный мяч" draggable="false">
+    <div id="shotResult" class="shot-result" aria-live="assertive"></div>
     <div class="power-wrap"><div class="power-label">СИЛА УДАРА <b id="powerValue">0%</b></div><div class="power-track"><div id="powerFill"></div></div></div>
     <div id="pauseOverlay" class="overlay" hidden><div class="dialog"><h2>Пауза</h2><p>Игровое время и действия остановлены.</p><button id="resumeBtn" class="primary">Продолжить</button><a class="secondary" href="./index.html">Выйти на старт</a></div></div>
     <div id="resultOverlay" class="overlay" hidden><div class="dialog"><h2 id="resultTitle">Уровень завершён</h2><p id="resultText"></p><button id="continueBtn" class="primary" hidden>Продолжить</button><button id="restartBtn" class="secondary" type="button" hidden>Начать заново</button><a class="secondary" href="./index.html">Завершить игру</a><a class="secondary" href="./rating.html">Рейтинг</a></div></div>
