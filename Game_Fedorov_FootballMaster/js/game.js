@@ -182,7 +182,7 @@
     function resetKeeper() {
         keeper.style.transition = "left .22s ease, top .22s ease, transform .22s ease";
         keeper.style.left = `${keeperHome}%`;
-        keeper.style.top = "17%";
+        keeper.style.top = "6%";
         keeper.style.transform = "translateX(-50%)";
     }
 

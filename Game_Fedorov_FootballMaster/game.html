@@ -1,27 +1,42 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#263d50"><title>Football Master — Пенальти</title>
-<link rel="stylesheet" href="./css/game.css">
-<link rel="stylesheet" href="./css/penalty.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#263d50">
+  <title>Football Master — Пенальти</title>
+  <link rel="stylesheet" href="./css/game.css">
+  <link rel="stylesheet" href="./css/penalty.css">
 </head>
 <body class="penalty-page">
 <main class="penalty-app">
   <header class="hud">
-    <div class="brand"><img src="./assets/football.png" alt=""> <span>FOOTBALL MASTER</span></div>
+    <div class="brand">
+      <img src="./assets/football.png" alt="">
+      <span>FOOTBALL MASTER</span>
+    </div>
     <div class="stats">
-      <span>Игрок <b id="player">—</b></span><span>Уровень <b id="level">1</b>/3</span>
-      <span>Очки <b id="score">0</b></span><span>Время <b id="timer">120</b></span>
+      <span>Игрок <b id="player">—</b></span>
+      <span>Уровень <b id="level">1</b>/3</span>
+      <span>Очки <b id="score">0</b></span>
+      <span>Время <b id="timer">120</b></span>
       <span>Голы <b id="goals">0</b> · В цель <b id="targetHits">0</b> · Ошибки <b id="misses">0</b></span>
     </div>
-    <div class="hud-actions"><button id="pauseBtn" class="small-btn">Пауза</button><button id="finishBtn" class="small-btn danger">Завершить уровень</button></div>
+    <div class="hud-actions">
+      <button id="pauseBtn" class="small-btn">Пауза</button>
+      <button id="finishBtn" class="small-btn danger">Завершить уровень</button>
+    </div>
   </header>
 
-  <section class="taskbar"><div><small>ПОПЫТКА <span id="round">1</span>/10</small><strong id="goalText">Забей минимум 5 из 10; 3 гола — в подсвеченную область</strong></div><p id="feedback" aria-live="polite"></p></section>
+  <section class="taskbar">
+    <div>
+      <small>ПОПЫТКА <span id="round">1</span>/10</small>
+      <strong id="goalText">Забей минимум 5 из 10; 3 гола — в подсвеченную область</strong>
+    </div>
+    <p id="feedback" aria-live="polite"></p>
+  </section>
 
   <section id="field" class="field" aria-label="Игровое поле">
-    <div class="field-lines" aria-hidden="true"></div>
     <div id="targetGlow" class="target-glow" aria-hidden="true"></div>
     <img id="goal" class="goal" src="./assets/goal.png" alt="Футбольные ворота">
     <img id="keeper" class="keeper" src="./assets/keeper.png" alt="Вратарь">
@@ -30,11 +45,41 @@
     </svg>
     <img id="ball" class="ball" src="./assets/football.png" alt="Футбольный мяч" draggable="false">
     <div id="shotResult" class="shot-result" aria-live="assertive"></div>
-    <div class="power-wrap"><div class="power-label">СИЛА УДАРА <b id="powerValue">0%</b></div><div class="power-track"><div id="powerFill"></div></div></div>
-    <div id="pauseOverlay" class="overlay" hidden><div class="dialog"><h2>Пауза</h2><p>Игровое время и действия остановлены.</p><button id="resumeBtn" class="primary">Продолжить</button><a class="secondary" href="./index.html">Выйти на старт</a></div></div>
-    <div id="resultOverlay" class="overlay" hidden><div class="dialog"><h2 id="resultTitle">Уровень завершён</h2><p id="resultText"></p><button id="continueBtn" class="primary" hidden>Продолжить</button><button id="restartBtn" class="secondary" type="button" hidden>Начать заново</button><a class="secondary" href="./index.html">Завершить игру</a><a class="secondary" href="./rating.html">Рейтинг</a></div></div>
+    <div class="power-wrap">
+      <div class="power-label">СИЛА УДАРА <b id="powerValue">0%</b></div>
+      <div class="power-track">
+        <div id="powerFill"></div>
+      </div>
+    </div>
+
+    <div id="pauseOverlay" class="overlay" hidden>
+      <div class="dialog">
+        <h2>Пауза</h2>
+        <p>Игровое время и действия остановлены.</p>
+        <button id="resumeBtn" class="primary">Продолжить</button>
+        <a class="secondary" href="./index.html">Выйти на старт</a>
+      </div>
+    </div>
+
+    <div id="resultOverlay" class="overlay" hidden>
+      <div class="dialog">
+        <h2 id="resultTitle">Уровень завершён</h2>
+        <p id="resultText"></p>
+        <button id="continueBtn" class="primary" hidden>Продолжить</button>
+        <button id="restartBtn" class="secondary" type="button" hidden>Начать заново</button>
+        <a class="secondary" href="./index.html">Завершить игру</a>
+        <a class="secondary" href="./rating.html">Рейтинг</a>
+      </div>
+    </div>
   </section>
-  <div class="hint">Управление: нажми на мяч и, не отпуская кнопку, веди указатель к воротам. Чем дольше удерживаешь — тем сильнее удар. На телефоне работает касание.</div>
+
+  <div class="hint">
+    Управление: нажми на мяч и, не отпуская кнопку, веди указатель к воротам.
+    Чем дольше удерживаешь — тем сильнее удар. На телефоне работает касание.
+  </div>
 </main>
-<script src="./js/storage.js"></script><script src="./js/game.js"></script>
-</body></html>
+
+<script src="./js/storage.js"></script>
+<script src="./js/game.js"></script>
+</body>
+</html>

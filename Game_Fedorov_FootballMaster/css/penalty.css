@@ -135,48 +135,37 @@ body.penalty-page {
     min-height: 430px;
     height: calc(100vh - 170px);
     max-height: 760px;
-    background: linear-gradient(180deg, #9fc8d6 0%, #dce9e9 34%, #5b9c75 34%, #377b58 100%);
+    background: #78a95e;
     touch-action: none;
     user-select: none;
 }
 
-.field:before {
+.field::before {
     content: "";
     position: absolute;
     inset: 34% 0 0;
-    background: repeating-linear-gradient(90deg, transparent 0 12%, #ffffff08 12% 24%);
+    background-image: url("../assets/grass-tile.png");
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center top;
+    opacity: 1;
     z-index: -1;
-}
-
-.field-lines {
-    position: absolute;
-    left: 8%;
-    right: 8%;
-    top: 35%;
-    bottom: 4%;
-    border: 1px solid #ffffff42;
-    border-bottom: 0;
     pointer-events: none;
 }
 
-.field-lines:before {
+.field::after {
     content: "";
     position: absolute;
-    left: 50%;
     top: 0;
-    bottom: 0;
-    border-left: 1px solid #ffffff36;
-}
-
-.field-lines:after {
-    content: "";
-    position: absolute;
-    width: 34%;
-    height: 20%;
-    left: 33%;
-    top: 0;
-    border: 1px solid #ffffff50;
-    border-top: 0;
+    left: 0;
+    width: 100%;
+    height: 34%;
+    background-image: url("../assets/sky.jpg");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    z-index: -1;
+    pointer-events: none;
 }
 
 .goal {
@@ -229,10 +218,10 @@ body.penalty-page {
 .keeper {
     position: absolute;
     z-index: 4;
-    top: 17%;
+    top: 6%;
     left: 50%;
-    width: clamp(72px, 11vw, 120px);
-    height: clamp(82px, 14vw, 145px);
+    width: clamp(140px, 14vw, 220px);
+    height: clamp(160px, 18vw, 260px);
     object-fit: contain;
     transform: translateX(-50%);
     transform-origin: 50% 85%;
@@ -468,7 +457,9 @@ body.penalty-page {
     }
 
     .keeper {
-        top: 18%;
+        top: 8%;
+        width: clamp(120px, 28vw, 180px);
+        height: clamp(140px, 32vw, 210px);
     }
 
     .ball {
