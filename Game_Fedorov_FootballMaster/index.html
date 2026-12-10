@@ -5,48 +5,73 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#34495e">
     <title>Футбольный мастер - старт игры</title>
+    <style>
+        #page-loader{
+            position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+            background:#e8edf2;transition:opacity .35s ease;
+        }
+        #page-loader.is-hidden{opacity:0;pointer-events:none}
+        .page-loader__inner{display:flex;flex-direction:column;align-items:center;gap:14px}
+        .page-loader__spinner{
+            width:54px;height:54px;border:4px solid #cbd5df;border-top-color:#3498db;
+            border-radius:50%;animation:page-loader-spin .8s linear infinite;
+        }
+        .page-loader__text{margin:0;color:#405a6b;font:600 14px/1.4 Arial,sans-serif;letter-spacing:.04em}
+        @keyframes page-loader-spin{to{transform:rotate(360deg)}}
+        @media (prefers-reduced-motion:reduce){
+            #page-loader{transition:none}
+            .page-loader__spinner{animation-duration:2s}
+        }
+    </style>
     <link rel="stylesheet" href="./css/game.css">
 </head>
 <body class="page-splash">
-    <div class="game-shell">
-        <header class="splash-hero">
-            <div class="splash-topbar">
-                <div class="splash-brand" aria-label="Football Master">
-                    <img class="brand-ball" src="./assets/football.png" alt="">
-                    <span>FOOTBALL MASTER</span>
-                </div>
-                <a class="site-return" href="../index.html">На основной сайт</a>
+<div id="page-loader" class="page-loader" aria-busy="true" aria-live="polite"
+     data-preload="./assets/football.png">
+    <div class="page-loader__inner">
+        <div class="page-loader__spinner" aria-hidden="true"></div>
+        <p class="page-loader__text">Загрузка…</p>
+    </div>
+</div>
+<div class="game-shell">
+    <header class="splash-hero">
+        <div class="splash-topbar">
+            <div class="splash-brand" aria-label="Football Master">
+                <img class="brand-ball" src="./assets/football.png" alt="">
+                <span>FOOTBALL MASTER</span>
             </div>
+            <a class="site-return" href="../index.html">На основной сайт</a>
+        </div>
 
-            <div class="splash-hero-copy">
-                <p class="eyebrow">ФУТБОЛЬНАЯ ИГРА</p>
-                <h1>Футбольный мастер</h1>
-                <p class="splash-subtitle">
-                    Выбери футбольный режим, проверь точность удара, реакцию
-                    и умение рассчитывать силу.
-                </p>
+        <div class="splash-hero-copy">
+            <p class="eyebrow">ФУТБОЛЬНАЯ ИГРА</p>
+            <h1>Футбольный мастер</h1>
+            <p class="splash-subtitle">
+                Выбери футбольный режим, проверь точность удара, реакцию
+                и умение рассчитывать силу.
+            </p>
+        </div>
+
+        <div class="splash-field" aria-hidden="true">
+            <span class="field-halfway-line"></span>
+            <span class="field-center-circle"></span>
+            <img class="field-ball" src="./assets/football.png" alt="">
+        </div>
+    </header>
+
+    <main id="game-content" class="splash-content">
+        <section class="splash-intro" aria-labelledby="start-heading">
+            <div>
+                <p class="section-kicker">НАЧАЛО ИГРЫ</p>
+                <h2 id="start-heading">Готов выйти на поле?</h2>
+                <p class="splash-lead">Укажи имя, выбери уровень сложности и игровой режим</p>
             </div>
+        </section>
 
-            <div class="splash-field" aria-hidden="true">
-                <span class="field-halfway-line"></span>
-                <span class="field-center-circle"></span>
-                <img class="field-ball" src="./assets/football.png" alt="">
-            </div>
-        </header>
-
-        <main id="game-content" class="splash-content">
-            <section class="splash-intro" aria-labelledby="start-heading">
-                <div>
-                    <p class="section-kicker">НАЧАЛО ИГРЫ</p>
-                    <h2 id="start-heading">Готов выйти на поле?</h2>
-                    <p class="splash-lead">Укажи имя, выбери уровень сложности и игровой режим</p>
-                </div>
-            </section>
-
-            <form id="login-form" class="splash-form" novalidate>
-                <div class="field">
-                    <label for="player-name">Имя игрока</label>
-                    <input
+        <form id="login-form" class="splash-form" novalidate>
+            <div class="field">
+                <label for="player-name">Имя игрока</label>
+                <input
                         id="player-name"
                         name="playerName"
                         type="text"
@@ -56,73 +81,74 @@
                         autocomplete="nickname"
                         placeholder="Например, Иван"
                         aria-describedby="name-hint name-error"
-                    >
-                    <p id="name-hint" class="form-hint">От 2 до 20 символов</p>
-                    <p id="name-error" class="form-error" role="alert" hidden>
-                        Введи имя длиной от 2 до 20 символов
-                    </p>
-                </div>
-
-                <div class="field">
-                    <label for="difficulty">Уровень сложности</label>
-                    <select id="difficulty" name="difficulty">
-                        <option value="easy">Легкий</option>
-                        <option value="normal" selected>Обычный</option>
-                        <option value="hard">Сложный</option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="game-mode">Игровой режим</label>
-                    <select id="game-mode" name="mode" aria-describedby="difficulty-hint">
-                        <option value="penalty">Пенальти</option>
-                        <option value="goalkeeper">Вратарь</option>
-                        <option value="match2v2">Матч 2 на 2</option>
-                    </select>
-                    <p id="difficulty-hint" class="form-hint" aria-live="polite"></p>
-                </div>
-
-                <p id="form-error" class="form-error form-error-wide" role="alert" hidden>
-                    Не удалось сохранить игру в памяти браузера. Разреши сохранение данных сайта и попробуй еще раз
+                >
+                <p id="name-hint" class="form-hint">От 2 до 20 символов</p>
+                <p id="name-error" class="form-error" role="alert" hidden>
+                    Введи имя длиной от 2 до 20 символов
                 </p>
+            </div>
 
-                <div class="actions">
-                    <button type="submit" class="btn btn-primary">Начать игру</button>
-                    <a href="./rating.html" class="btn btn-secondary">Рейтинг игроков</a>
+            <div class="field">
+                <label for="difficulty">Уровень сложности</label>
+                <select id="difficulty" name="difficulty">
+                    <option value="easy">Легкий</option>
+                    <option value="normal" selected>Обычный</option>
+                    <option value="hard">Сложный</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="game-mode">Игровой режим</label>
+                <select id="game-mode" name="mode" aria-describedby="difficulty-hint">
+                    <option value="penalty">Пенальти</option>
+                    <option value="goalkeeper">Вратарь</option>
+                    <option value="match2v2">Матч 2 на 2</option>
+                </select>
+                <p id="difficulty-hint" class="form-hint" aria-live="polite"></p>
+            </div>
+
+            <p id="form-error" class="form-error form-error-wide" role="alert" hidden>
+                Не удалось сохранить игру в памяти браузера. Разреши сохранение данных сайта и попробуй еще раз
+            </p>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Начать игру</button>
+                <a href="./rating.html" class="btn btn-secondary">Рейтинг игроков</a>
+            </div>
+        </form>
+
+        <section class="rules" aria-labelledby="rules-heading">
+            <div class="rules-heading-row">
+                <span class="rules-icon" aria-hidden="true">⚽</span>
+                <div>
+                    <p class="section-kicker">ПЕРЕД СТАРТОМ</p>
+                    <h2 id="rules-heading">Три футбольных испытания</h2>
                 </div>
-            </form>
+            </div>
+            <ol class="rules-list">
+                <li>
+                    <strong>Пенальти.</strong>
+                    Подбери силу удара и направь мяч в нужную часть ворот
+                </li>
+                <li>
+                    <strong>Вратарь.</strong>
+                    Перемещай вратаря и лови мяч, который летит в ворота
+                </li>
+                <li>
+                    <strong>Матч 2 на 2.</strong>
+                    Режим для 2 игроков. Забей в ворота соперника
+                </li>
+            </ol>
+        </section>
+    </main>
 
-            <section class="rules" aria-labelledby="rules-heading">
-                <div class="rules-heading-row">
-                    <span class="rules-icon" aria-hidden="true">⚽</span>
-                    <div>
-                        <p class="section-kicker">ПЕРЕД СТАРТОМ</p>
-                        <h2 id="rules-heading">Три футбольных испытания</h2>
-                    </div>
-                </div>
-                <ol class="rules-list">
-                    <li>
-                        <strong>Пенальти.</strong>
-                        Подбери силу удара и направь мяч в нужную часть ворот
-                    </li>
-                    <li>
-                        <strong>Вратарь.</strong>
-                        Перемещай вратаря и лови мяч, который летит в ворота
-                    </li>
-                    <li>
-                        <strong>Матч 2 на 2.</strong>
-                        Режим для 2 игроков. Забей в ворота соперника
-                    </li>
-                </ol>
-            </section>
-        </main>
+    <footer id="game-footer">
+        <p>Football Master 2026</p>
+    </footer>
+</div>
 
-        <footer id="game-footer">
-            <p>Football Master 2026</p>
-        </footer>
-    </div>
-
-    <script src="./js/storage.js" defer></script>
-    <script src="./js/splash.js" defer></script>
+<script src="./js/storage.js" defer></script>
+<script src="./js/loader.js" defer></script>
+<script src="./js/splash.js" defer></script>
 </body>
 </html>

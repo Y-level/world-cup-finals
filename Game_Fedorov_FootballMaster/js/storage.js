@@ -6,6 +6,18 @@
     const SESSION_KEY = PREFIX + "session";
     const VALID_MODES = ["penalty", "goalkeeper", "match2v2"];
 
+    const MODE_LABELS = {
+        penalty: "Пенальти",
+        goalkeeper: "Вратарь",
+        match2v2: "Матч 2 на 2"
+    };
+
+    const DIFFICULTY_LABELS = {
+        easy: "Легкий",
+        normal: "Обычный",
+        hard: "Сложный"
+    };
+
     function safeGet(key) {
         try {
             return localStorage.getItem(key);
@@ -71,6 +83,14 @@
         return VALID_MODES.includes(value) ? value : "penalty";
     }
 
+    function getModeLabel(value) {
+        return MODE_LABELS[normalizeMode(value)] || "";
+    }
+
+    function getDifficultyLabel(value) {
+        return DIFFICULTY_LABELS[value] || "";
+    }
+
     function normalizeResult(result) {
         if (!result || typeof result !== "object") return null;
 
@@ -80,6 +100,8 @@
         return Object.assign({}, result, {
             name: name,
             mode: normalizeMode(result.mode),
+            modeLabel: result.modeLabel || getModeLabel(result.mode) || result.mode || "",
+            difficultyLabel: result.difficultyLabel || getDifficultyLabel(result.difficulty) || result.difficulty || "",
             score: Number.isFinite(Number(result.score)) ? Number(result.score) : 0,
             completedLevels: Math.max(0, Number(result.completedLevels) || 0)
         });
@@ -179,6 +201,8 @@
         getSession: getSession,
         saveSession: saveSession,
         clearSession: clearSession,
-        formatDate: formatDate
+        formatDate: formatDate,
+        getModeLabel: getModeLabel,
+        getDifficultyLabel: getDifficultyLabel
     };
 })();

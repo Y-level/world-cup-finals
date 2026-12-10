@@ -4,6 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Football Master - рейтинг</title>
+    <style>
+        #page-loader{
+            position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+            background:#e8edf2;transition:opacity .35s ease;
+        }
+        #page-loader.is-hidden{opacity:0;pointer-events:none}
+        .page-loader__inner{display:flex;flex-direction:column;align-items:center;gap:14px}
+        .page-loader__spinner{
+            width:54px;height:54px;border:4px solid #cbd5df;border-top-color:#3498db;
+            border-radius:50%;animation:page-loader-spin .8s linear infinite;
+        }
+        .page-loader__text{margin:0;color:#405a6b;font:600 14px/1.4 Arial,sans-serif;letter-spacing:.04em}
+        @keyframes page-loader-spin{to{transform:rotate(360deg)}}
+        @media (prefers-reduced-motion:reduce){
+            #page-loader{transition:none}
+            .page-loader__spinner{animation-duration:2s}
+        }
+    </style>
     <link rel="stylesheet" href="./css/game.css">
     <link rel="stylesheet" href="./css/penalty.css">
     <style>
@@ -113,6 +131,13 @@
     </style>
 </head>
 <body class="penalty-page">
+<div id="page-loader" class="page-loader" aria-busy="true" aria-live="polite"
+     data-preload="./assets/football.png">
+    <div class="page-loader__inner">
+        <div class="page-loader__spinner" aria-hidden="true"></div>
+        <p class="page-loader__text">Загрузка…</p>
+    </div>
+</div>
 <main class="penalty-app">
     <header class="hud">
         <div class="brand">
@@ -140,6 +165,7 @@
 </main>
 
 <script src="./js/storage.js"></script>
+<script src="./js/loader.js"></script>
 <script>
     (function () {
         const storage = window.GameStorage;
@@ -159,7 +185,7 @@
         players.forEach(function (r) {
             if (!r || !r.mode) return;
             if (!modes.has(r.mode)) {
-                modes.set(r.mode, r.modeLabel || r.mode);
+                modes.set(r.mode, storage.getModeLabel(r.mode) || r.mode);
             }
         });
 
@@ -252,8 +278,8 @@
                     i + 1,
                     r.name,
                     r.score,
-                    r.modeLabel || r.mode,
-                    r.difficultyLabel || r.difficulty,
+                    r.modeLabel || storage.getModeLabel(r.mode) || r.mode,
+                    r.difficultyLabel || storage.getDifficultyLabel(r.difficulty) || r.difficulty,
                     r.completedLevels || 0,
                     storage.formatDate(r.completedAt)
                 ];
