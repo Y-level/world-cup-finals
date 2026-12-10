@@ -198,7 +198,7 @@
 
             const lateralRatio = pullX / Math.max(75, pullY + 45);
             const targetX = clamp(500 - lateralRatio * 260, 500 - cfg().goalHalf - 95, 500 + cfg().goalHalf + 95);
-            const targetY = clamp(214 - strength * 118, 78, 214);
+            const targetY = clamp(214 - strength * 185, 20, 214);
             const curve = clamp(-pullX / 210, -1, 1) * (8 + strength * 13);
 
             return { x: targetX, y: targetY, strength, curve };
@@ -415,6 +415,10 @@
                 if (finished) return;
                 if (paused) {
                     roundTimeout = setTimeout(tick, 100);
+                    return;
+                }
+                if (goals >= cfg().goals) {
+                    finishLevel(false);
                     return;
                 }
                 newRound();
