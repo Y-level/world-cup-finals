@@ -22,8 +22,8 @@
                 <p class="eyebrow">ФУТБОЛЬНАЯ ИГРА</p>
                 <h1>Футбольный мастер</h1>
                 <p class="splash-subtitle">
-                    Проверь точность удара, реакцию и умение рассчитывать силу.
-                    Пройди три испытания и попади в таблицу рекордов!
+                    Выбери футбольный режим, проверь точность удара, реакцию
+                    и умение рассчитывать силу.
                 </p>
             </div>
 
@@ -39,7 +39,7 @@
                 <div>
                     <p class="section-kicker">НАЧАЛО ИГРЫ</p>
                     <h2 id="start-heading">Готов выйти на поле?</h2>
-                    <p class="splash-lead">Укажи имя, выбери сложность - и начинай игру</p>
+                    <p class="splash-lead">Укажи имя, выбери уровень сложности и игровой режим</p>
                 </div>
             </section>
 
@@ -70,6 +70,15 @@
                         <option value="normal" selected>Обычный</option>
                         <option value="hard">Сложный</option>
                     </select>
+                </div>
+
+                <div class="field">
+                    <label for="game-mode">Игровой режим</label>
+                    <select id="game-mode" name="mode" aria-describedby="difficulty-hint">
+                        <option value="penalty">Пенальти</option>
+                        <option value="goalkeeper">Вратарь</option>
+                        <option value="match2v2">Матч 2 на 2</option>
+                    </select>
                     <p id="difficulty-hint" class="form-hint" aria-live="polite"></p>
                 </div>
 
@@ -97,18 +106,14 @@
                         Подбери силу удара и направь мяч в нужную часть ворот
                     </li>
                     <li>
-                        <strong>Передача мяча</strong>
-                        Перемещай игрока и лови мяч, который передает партнер
+                        <strong>Вратарь.</strong>
+                        Перемещай вратаря и лови мяч, который летит в ворота
                     </li>
                     <li>
-                        <strong>Удар через сетку.</strong>
-                        Рассчитай усилие: слабый удар не перелетит сетку, а слишком сильный уйдет в аут
+                        <strong>Матч 2 на 2.</strong>
+                        Режим для 2 игроков. Забей в ворота соперника
                     </li>
                 </ol>
-                <p class="rules-note">
-                    Время ограничено. За точные действия начисляются очки, за ошибки снимаются штрафные баллы.
-                    Следующий уровень откроется после успешного прохождения предыдущего
-                </p>
             </section>
         </main>
 

@@ -180,40 +180,6 @@ body.penalty-page {
     filter: drop-shadow(0 8px 6px #17354835);
 }
 
-.target-glow {
-    position: absolute;
-    z-index: 3;
-    left: 50%;
-    top: 17%;
-    width: clamp(72px, 10vw, 128px);
-    height: clamp(72px, 10vw, 128px);
-    transform: translate(-50%, -50%);
-    border: 0;
-    border-radius: 50%;
-    background:
-            radial-gradient(
-                    ellipse 48% 58% at 28% 52%,
-                    rgba(150, 190, 255, 0.72) 0%,
-                    transparent 78%
-            ),
-            radial-gradient(
-                    ellipse 52% 62% at 72% 48%,
-                    rgba(160, 195, 255, 0.70) 0%,
-                    transparent 78%
-            ),
-            radial-gradient(
-                    ellipse at center,
-                    rgba(151, 185, 255, 0.90) 0%,
-                    rgba(135, 170, 245, 0.62) 43%,
-                    rgba(120, 155, 230, 0.28) 68%,
-                    transparent 82%
-            );
-    filter: blur(4px);
-    box-shadow: 0 0 28px rgba(145, 180, 255, 0.55);
-    opacity: 0.9;
-    pointer-events: none;
-    animation: target-haze 2.8s ease-in-out infinite;
-}
 
 .keeper {
     position: absolute;
@@ -226,14 +192,14 @@ body.penalty-page {
     transform: translateX(-50%);
     transform-origin: 50% 85%;
     pointer-events: none;
-    transition: left 0.22s ease, top 0.22s ease, transform 0.22s ease;
+    transition: none;
 }
 
 .ball {
     position: absolute;
     z-index: 6;
     left: 50%;
-    top: 82%;
+    top: 77%;
     width: clamp(42px, 6vw, 64px);
     height: auto;
     transform: translate(-50%, -50%);
@@ -394,18 +360,6 @@ body.penalty-page {
     color: #eadfda;
 }
 
-@keyframes target-haze {
-    0%,
-    100% {
-        transform: translate(-50%, -50%) scale(0.97);
-        opacity: 0.8;
-    }
-
-    50% {
-        transform: translate(-50%, -50%) scale(1.03);
-        opacity: 0.92;
-    }
-}
 
 @media (max-width: 650px) {
     .hud {
@@ -463,7 +417,7 @@ body.penalty-page {
     }
 
     .ball {
-        top: 82%;
+        top: 77%;
     }
 
     .power-wrap {
@@ -476,10 +430,6 @@ body.penalty-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .target-glow {
-        animation: none;
-    }
-
     .shot-result {
         transition: none;
     }

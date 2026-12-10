@@ -17,10 +17,11 @@
     </div>
     <div class="stats">
       <span>Игрок <b id="player">-</b></span>
+      <span>Режим <b id="mode">Пенальти</b></span>
       <span>Уровень <b id="level">1</b>/3</span>
       <span>Очки <b id="score">0</b></span>
       <span>Время <b id="timer">120</b></span>
-      <span>Голы <b id="goals">0</b> · В цель <b id="targetHits">0</b> · Ошибки <b id="misses">0</b></span>
+      <span>Голы <b id="goals">0</b> · Удары <b id="misses">0</b></span>
     </div>
     <div class="hud-actions">
       <button id="pauseBtn" class="small-btn">Пауза</button>
@@ -30,14 +31,13 @@
 
   <section class="taskbar">
     <div>
-      <small>ПОПЫТКА <span id="round">1</span>/10</small>
-      <strong id="goalText">Забей минимум 5 из 10; 3 гола - в подсвеченную область</strong>
+      <small>УДАРЫ <span id="round">0</span></small>
+      <strong id="goalText">Оттяни мяч назад, выбери направление и силу удара</strong>
     </div>
     <p id="feedback" aria-live="polite"></p>
   </section>
 
   <section id="field" class="field" aria-label="Игровое поле">
-    <div id="targetGlow" class="target-glow" aria-hidden="true"></div>
     <img id="goal" class="goal" src="./assets/goal.png" alt="Футбольные ворота">
     <img id="keeper" class="keeper" src="./assets/keeper.png" alt="Вратарь">
     <svg id="trajectory" class="trajectory" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
@@ -67,15 +67,15 @@
         <p id="resultText"></p>
         <button id="continueBtn" class="primary" hidden>Продолжить</button>
         <button id="restartBtn" class="secondary" type="button" hidden>Начать заново</button>
-        <a class="secondary" href="./index.html">Завершить игру</a>
+        <button id="finishGameBtn" class="secondary" type="button">Выйти</button>
         <a class="secondary" href="./rating.html">Рейтинг</a>
       </div>
     </div>
   </section>
 
   <div class="hint">
-    Управление: нажми на мяч и, не отпуская кнопку, веди указатель к воротам.
-    Чем дольше удерживаешь, тем сильнее удар. На телефоне работает касание
+    Управление: зажми мяч и оттяни его назад. Чем дальше оттягиваешь, тем сильнее удар;
+    смещай указатель влево или вправо, чтобы выбрать направление. Отпусти для удара.
   </div>
 </main>
 

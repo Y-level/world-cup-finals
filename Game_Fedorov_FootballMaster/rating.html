@@ -20,6 +20,32 @@
             color: #657987;
         }
 
+        .rating-filter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 16px 0 0;
+        }
+
+        .rating-filter label {
+            font-weight: 700;
+            color: #405a6b;
+        }
+
+        .rating-filter select {
+            min-height: 40px;
+            padding: 8px 10px;
+            border: 1px solid #b0bec5;
+            border-radius: 6px;
+            background: #fff;
+            color: #263238;
+            font: inherit;
+        }
+
+        #table-wrap {
+            overflow-x: auto;
+        }
+
         .rating table {
             width: 100%;
             border-collapse: collapse;
@@ -77,6 +103,12 @@
                 font-size: 11px;
                 padding: 8px 5px;
             }
+
+            .rating-filter {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 6px;
+            }
         }
     </style>
 </head>
@@ -95,6 +127,10 @@
     <section class="rating">
         <h1>Рейтинг игроков</h1>
         <p id="last-result">Последняя игра</p>
+        <div class="rating-filter">
+            <label for="mode-filter">Режим</label>
+            <select id="mode-filter"></select>
+        </div>
         <div id="table-wrap"></div>
         <div class="rating-actions">
             <a href="./index.html">Новая игра</a>
@@ -106,48 +142,123 @@
 <script src="./js/storage.js"></script>
 <script>
     (function () {
-        const list = window.GameStorage.getPlayers();
-        const last = list[0];
+        const storage = window.GameStorage;
+        const players = storage.getPlayers();
+        const last = players.slice().sort(function (a, b) {
+            return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
+        })[0];
 
         document.getElementById("last-result").textContent = last
-            ? `Последний сохраненный результат: ${last.name} - ${last.score} очков, пройдено уровней: ${last.completedLevels || 0}.`
+            ? "Последний сохраненный результат: " + last.name + " - " + last.score + " очков, пройдено уровней: " + (last.completedLevels || 0) + "."
             : "Пока нет завершенных игр. Сыграй первый матч!";
 
+        const filter = document.getElementById("mode-filter");
         const wrap = document.getElementById("table-wrap");
 
-        if (!list.length) {
-            wrap.innerHTML = '<div class="empty">Таблица пока пуста</div>';
-            return;
+        const modes = new Map();
+        players.forEach(function (r) {
+            if (!r || !r.mode) return;
+            if (!modes.has(r.mode)) {
+                modes.set(r.mode, r.modeLabel || r.mode);
+            }
+        });
+
+        function addOption(value, label) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            filter.appendChild(option);
         }
 
-        const table = document.createElement("table");
-        table.innerHTML =
-            "<thead><tr>" +
-            "<th>#</th>" +
-            "<th>Игрок</th>" +
-            "<th>Очки</th>" +
-            "<th>Сложность</th>" +
-            "<th>Уровни</th>" +
-            "<th>Дата</th>" +
-            "</tr></thead>";
+        addOption("all", "Все режимы");
+        modes.forEach(function (label, value) {
+            addOption(value, label);
+        });
 
-        const body = document.createElement("tbody");
+        function nameKey(value) {
+            return String(value || "")
+                .trim()
+                .replace(/\s+/g, " ")
+                .toLocaleLowerCase("ru-RU");
+        }
 
-        list
-            .slice()
-            .sort((a, b) => (b.score || 0) - (a.score || 0))
-            .forEach((r, i) => {
+        function isBetter(a, b) {
+            const aScore = Number(a.score) || 0;
+            const bScore = Number(b.score) || 0;
+            if (aScore !== bScore) return aScore > bScore;
+
+            const aLevels = Number(a.completedLevels) || 0;
+            const bLevels = Number(b.completedLevels) || 0;
+            if (aLevels !== bLevels) return aLevels > bLevels;
+
+            return new Date(a.completedAt || 0) > new Date(b.completedAt || 0);
+        }
+
+        function bestOverall(list) {
+            const best = new Map();
+            list.forEach(function (r) {
+                const key = nameKey(r.name);
+                const current = best.get(key);
+                if (!current || isBetter(r, current)) {
+                    best.set(key, r);
+                }
+            });
+            return Array.from(best.values());
+        }
+
+        function render() {
+            const mode = filter.value;
+            let list = mode === "all"
+                ? bestOverall(storage.getLeaderboard())
+                : storage.getLeaderboard(mode);
+
+            list.sort(function (a, b) {
+                const scoreDifference = (Number(b.score) || 0) - (Number(a.score) || 0);
+                if (scoreDifference) return scoreDifference;
+
+                const levelDifference = (Number(b.completedLevels) || 0) - (Number(a.completedLevels) || 0);
+                if (levelDifference) return levelDifference;
+
+                const nameDifference = String(a.name || "").localeCompare(String(b.name || ""), "ru");
+                if (nameDifference) return nameDifference;
+
+                return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
+            });
+
+            wrap.innerHTML = "";
+
+            if (!list.length) {
+                wrap.innerHTML = '<div class="empty">Таблица пока пуста</div>';
+                return;
+            }
+
+            const table = document.createElement("table");
+            table.innerHTML =
+                "<thead><tr>" +
+                "<th>#</th>" +
+                "<th>Игрок</th>" +
+                "<th>Очки</th>" +
+                "<th>Режим</th>" +
+                "<th>Сложность</th>" +
+                "<th>Уровни</th>" +
+                "<th>Дата</th>" +
+                "</tr></thead>";
+
+            const body = document.createElement("tbody");
+
+            list.forEach(function (r, i) {
                 const tr = document.createElement("tr");
                 const cells = [
                     i + 1,
                     r.name,
                     r.score,
+                    r.modeLabel || r.mode,
                     r.difficultyLabel || r.difficulty,
                     r.completedLevels || 0,
-                    window.GameStorage.formatDate(r.completedAt)
+                    storage.formatDate(r.completedAt)
                 ];
 
-                cells.forEach((v) => {
+                cells.forEach(function (v) {
                     const td = document.createElement("td");
                     td.textContent = v;
                     tr.appendChild(td);
@@ -156,8 +267,12 @@
                 body.appendChild(tr);
             });
 
-        table.appendChild(body);
-        wrap.appendChild(table);
+            table.appendChild(body);
+            wrap.appendChild(table);
+        }
+
+        filter.addEventListener("change", render);
+        render();
     })();
 </script>
 </body>

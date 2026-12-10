@@ -4,6 +4,7 @@
     const PREFIX = "footballMaster.";
     const PLAYERS_KEY = PREFIX + "players";
     const SESSION_KEY = PREFIX + "session";
+    const VALID_MODES = ["penalty", "goalkeeper", "match2v2"];
 
     function safeGet(key) {
         try {
@@ -34,6 +35,7 @@
     function readJSON(key, fallback) {
         const raw = safeGet(key);
         if (!raw) return fallback;
+
         try {
             return JSON.parse(raw);
         } catch (error) {
@@ -54,15 +56,94 @@
         return writeJSON(PLAYERS_KEY, players);
     }
 
-    function addResult(result) {
-        const players = getPlayers();
-        players.push(result);
-        players.sort(function (a, b) {
-            return Number(b.score || 0) - Number(a.score || 0);
+    function normalizeName(value) {
+        return String(value || "")
+            .trim()
+            .replace(/\s+/g, " ")
+            .normalize("NFKC");
+    }
+
+    function nameKey(value) {
+        return normalizeName(value).toLocaleLowerCase("ru-RU");
+    }
+
+    function normalizeMode(value) {
+        return VALID_MODES.includes(value) ? value : "penalty";
+    }
+
+    function normalizeResult(result) {
+        if (!result || typeof result !== "object") return null;
+
+        const name = normalizeName(result.name);
+        if (!name) return null;
+
+        return Object.assign({}, result, {
+            name: name,
+            mode: normalizeMode(result.mode),
+            score: Number.isFinite(Number(result.score)) ? Number(result.score) : 0,
+            completedLevels: Math.max(0, Number(result.completedLevels) || 0)
         });
-        if (players.length > 50) players.length = 50;
-        savePlayers(players);
-        return players;
+    }
+
+    function resultTime(result) {
+        const value = new Date(result.completedAt || 0).getTime();
+        return Number.isFinite(value) ? value : 0;
+    }
+
+    function isBetterResult(candidate, current) {
+        const candidateScore = Number(candidate.score) || 0;
+        const currentScore = Number(current.score) || 0;
+        if (candidateScore !== currentScore) return candidateScore > currentScore;
+
+        const candidateLevels = Number(candidate.completedLevels) || 0;
+        const currentLevels = Number(current.completedLevels) || 0;
+        if (candidateLevels !== currentLevels) return candidateLevels > currentLevels;
+
+        return resultTime(candidate) > resultTime(current);
+    }
+
+    function buildLeaderboard(records, mode) {
+        const selectedMode = !mode || mode === "all" ? null : normalizeMode(mode);
+        const bestByPlayer = new Map();
+
+        records.forEach(function (rawResult) {
+            const result = normalizeResult(rawResult);
+            if (!result) return;
+            if (selectedMode && result.mode !== selectedMode) return;
+
+            const key = result.mode + "::" + nameKey(result.name);
+            const current = bestByPlayer.get(key);
+
+            if (!current || isBetterResult(result, current)) {
+                bestByPlayer.set(key, result);
+            }
+        });
+
+        return Array.from(bestByPlayer.values()).sort(function (a, b) {
+            const scoreDifference = (Number(b.score) || 0) - (Number(a.score) || 0);
+            if (scoreDifference) return scoreDifference;
+
+            const levelDifference = (Number(b.completedLevels) || 0) - (Number(a.completedLevels) || 0);
+            if (levelDifference) return levelDifference;
+
+            const nameDifference = a.name.localeCompare(b.name, "ru");
+            if (nameDifference) return nameDifference;
+
+            return resultTime(b) - resultTime(a);
+        });
+    }
+
+    function getLeaderboard(mode) {
+        return buildLeaderboard(getPlayers(), mode);
+    }
+
+    function addResult(result) {
+        const normalized = normalizeResult(result);
+        if (!normalized) return null;
+
+        const leaderboard = buildLeaderboard(getPlayers().concat(normalized)).slice(0, 50);
+        if (!savePlayers(leaderboard)) return null;
+        return leaderboard;
     }
 
     function getSession() {
@@ -79,17 +160,20 @@
 
     function formatDate(iso) {
         const date = new Date(iso);
-        if (Number.isNaN(date.getTime())) return String(iso);
+        if (Number.isNaN(date.getTime())) return String(iso || "—");
+
         const day = String(date.getDate()).padStart(2, "0");
         const month = String(date.getMonth() + 1).padStart(2, "0");
         const year = date.getFullYear();
         const hours = String(date.getHours()).padStart(2, "0");
         const minutes = String(date.getMinutes()).padStart(2, "0");
+
         return day + "." + month + "." + year + " " + hours + ":" + minutes;
     }
 
     window.GameStorage = {
         getPlayers: getPlayers,
+        getLeaderboard: getLeaderboard,
         savePlayers: savePlayers,
         addResult: addResult,
         getSession: getSession,

@@ -9,25 +9,26 @@
     const nameError = document.getElementById("name-error");
     const difficultyHint = document.getElementById("difficulty-hint");
     const formError = document.getElementById("form-error");
+    const modeSelect = document.getElementById("game-mode");
 
     const DIFFICULTIES = {
         easy: {
             label: "Легкий",
-            timeLimitSeconds: 90,
+            timeLimitSeconds: 60,
             scoreMultiplier: 1,
-            hint: "90 секунд на уровень; множитель очков x1. Мяч движется медленнее, допуск по силе удара шире"
+            hint: "60 секунд; Ворота шире. Вратарь медленнее"
         },
         normal: {
             label: "Обычный",
-            timeLimitSeconds: 60,
+            timeLimitSeconds: 40,
             scoreMultiplier: 1.5,
-            hint: "60 секунд на уровень; множитель очков x1,5. Сбалансированная скорость и точность"
+            hint: "40 секунд; множитель очков x1,5. Стандартные ворота"
         },
         hard: {
             label: "Сложный",
-            timeLimitSeconds: 40,
+            timeLimitSeconds: 25,
             scoreMultiplier: 2,
-            hint: "40 секунд на уровень; множитель очков x2. Мяч быстрее, допустимая погрешность меньше"
+            hint: "25 секунд; множитель очков x2. Ворота уже, вратарь быстрее"
         }
     };
 
@@ -60,6 +61,9 @@
             if (DIFFICULTIES[previousSession.difficulty]) {
                 difficultySelect.value = previousSession.difficulty;
             }
+            if (modeSelect && previousSession.mode) {
+                modeSelect.value = previousSession.mode;
+            }
         }
     } catch (error) {
         nameInput.value = "";
@@ -80,6 +84,8 @@
         const name = nameInput.value.trim().replace(/\s+/g, " ");
         const difficulty = difficultySelect.value;
         const settings = DIFFICULTIES[difficulty];
+        const mode = modeSelect ? modeSelect.value : "penalty";
+        const modeLabel = modeSelect ? modeSelect.options[modeSelect.selectedIndex].text : "Пенальти";
 
         if (!isValidName(name)) {
             showNameError(true);
@@ -103,6 +109,8 @@
 
         const session = {
             name: name,
+            mode: mode,
+            modeLabel: modeLabel,
             difficulty: difficulty,
             difficultyLabel: settings.label,
             startedAt: new Date().toISOString(),

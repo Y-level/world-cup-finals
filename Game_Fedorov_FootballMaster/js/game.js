@@ -9,68 +9,24 @@
         return;
     }
 
-    const VIEW_WIDTH = 1000;
-    const VIEW_HEIGHT = 600;
-    const BALL_START = { x: 500, y: 492 };
-    const GOAL = { left: 195, right: 805, top: 55, bottom: 235 };
-    const ROUNDS_PER_LEVEL = 10;
-    const TARGET_RADIUS_X = 80;
-    const TARGET_RADIUS_Y = 48;
-    const POWER_DURATION = 1150;
-    const MAX_DRAW_LENGTH = 680;
-    const MAX_DRAW_POINTS = 240;
-    const LEVEL_REQUIREMENTS = [
-        { goals: 5, targetGoals: 3 },
-        { goals: 5, targetGoals: 3 },
-        { goals: 5, targetGoals: 3 }
+    const mode = session.mode || "penalty";
+    if (mode !== "penalty") {
+        location.replace("./index.html");
+        return;
+    }
+
+    const W = 1000;
+    const H = 600;
+    const BALL_START = { x: 500, y: 462 };
+    const LEVELS = [
+        { time: 45, goals: 5, goalHalf: 350, keeperSpeed: 200, keeperAccel: 28, keeperStartSpeed: 120,  previewPoints: 14, keeperReach: 1.05 },
+        { time: 45, goals: 6, goalHalf: 325, keeperSpeed: 230, keeperAccel: 34, keeperStartSpeed: 110,  previewPoints: 10, keeperReach: 1.12 },
+        { time: 45, goals: 7, goalHalf: 300, keeperSpeed: 260, keeperAccel: 40, keeperStartSpeed: 110, previewPoints: 7,  keeperReach: 1.18 }
     ];
 
     const difficulty = session.difficulty || "normal";
-    const config = {
-        easy: {
-            time: 120,
-            multiplier: 1,
-            reactionMs: 280,
-            diveMs: 345,
-            followX: 0.62,
-            followY: 0.43,
-            jitterX: 25,
-            jitterY: 20,
-            saveChance: 0.25
-        },
-        normal: {
-            time: 120,
-            multiplier: 1.15,
-            reactionMs: 245,
-            diveMs: 315,
-            followX: 0.7,
-            followY: 0.5,
-            jitterX: 21,
-            jitterY: 17,
-            saveChance: 0.3
-        },
-        hard: {
-            time: 120,
-            multiplier: 1.3,
-            reactionMs: 220,
-            diveMs: 285,
-            followX: 0.77,
-            followY: 0.56,
-            jitterX: 17,
-            jitterY: 14,
-            saveChance: 0.36
-        }
-    }[difficulty] || {
-        time: 120,
-        multiplier: 1.15,
-        reactionMs: 245,
-        diveMs: 315,
-        followX: 0.7,
-        followY: 0.5,
-        jitterX: 21,
-        jitterY: 17,
-        saveChance: 0.3
-    };
+    const difficultyScale = { easy: 0.82, normal: 1, hard: 1.12 }[difficulty] || 1;
+    const scoreMultiplier = { easy: 1, normal: 1.15, hard: 1.3 }[difficulty] || 1.15;
 
     const field = $("field");
     const ball = $("ball");
@@ -78,33 +34,37 @@
     const path = $("aimPath");
     const powerFill = $("powerFill");
     const powerValue = $("powerValue");
+    const goalEl = $("goal");
 
     let level = Math.max(1, Math.min(3, Number(session.level) || 1));
     let score = Number(session.score) || 0;
-    let round = 1;
     let goals = 0;
     let misses = 0;
-    let targetHits = 0;
-    let remaining = config.time;
+    let shots = 0;
+    let remaining = LEVELS[level - 1].time;
+    let levelTime = 0;
     let paused = false;
     let finished = false;
+    let savingResult = false;
     let phase = "ready";
-    let holdStart = 0;
+    let drag = null;
     let animationId = 0;
     let timerId = 0;
     let roundTimeout = 0;
-    let advancePending = false;
-    let flightState = null;
-    let drag = null;
-    let target = { x: 500, y: 145 };
-    let keeperHome = 50;
-    let completedLevels = Array.isArray(session.completedLevels)
-        ? session.completedLevels
-        : [];
-
+    let resultTimeout = 0;
+    let flight = null;
+    let lastFrame = 0;
+    let keeperX = 500;
+    let keeperVelocity = 0;
+    let keeperDirection = Math.random() < 0.5 ? -1 : 1;
+    let keeperTargetX = null;
+    let keeperReactionAt = 0;
+    let keeperDiving = false;
+    let completedLevels = Array.isArray(session.completedLevels) ? session.completedLevels : [];
     if (!Array.isArray(session.history)) session.history = [];
 
     $("player").textContent = session.name;
+    if ($("mode")) $("mode").textContent = session.modeLabel || "Пенальти";
     $("level").textContent = level;
     $("score").textContent = score;
 
@@ -112,38 +72,33 @@
     path.style.strokeLinecap = "round";
     path.style.strokeLinejoin = "round";
 
-    function clamp(value, min, max) {
-        return Math.max(min, Math.min(max, value));
+    function cfg() { return LEVELS[level - 1]; }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function rand(min, max) { return min + Math.random() * (max - min); }
+    function dist(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+    function setText(id, value) { $(id).textContent = value; }
+    function goalBounds() {
+        return { left: 500 - cfg().goalHalf, right: 500 + cfg().goalHalf, top: 55, bottom: 235 };
     }
 
-    function randomBetween(min, max) {
-        return min + Math.random() * (max - min);
-    }
-
-    function setText(id, value) {
-        $(id).textContent = value;
-    }
-
-    function currentRequirements() {
-        return LEVEL_REQUIREMENTS[level - 1];
+    function updateGoalSize() {
+        const bounds = goalBounds();
+        goalEl.style.left = `${(bounds.left - 15) / W * 100}%`;
+        goalEl.style.width = `${((bounds.right - bounds.left) + 30) / W * 100}%`;
     }
 
     function updateHud() {
         setText("score", score);
         setText("goals", goals);
         setText("misses", misses);
-        setText("targetHits", targetHits);
         setText("timer", remaining);
-        setText("round", Math.min(round, ROUNDS_PER_LEVEL));
+        setText("round", shots);
         setText("level", level);
     }
 
     function save() {
         Object.assign(session, {
-            level,
-            score,
-            currentRound: round,
-            completedLevels,
+            level, score, currentRound: shots + 1, completedLevels,
             history: session.history
         });
         window.GameStorage.saveSession(session);
@@ -154,13 +109,9 @@
             path.setAttribute("d", "");
             return;
         }
-
-        const d = points.map((point, index) => {
-            const command = index === 0 ? "M" : "L";
-            return `${command} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
-        }).join(" ");
-
-        path.setAttribute("d", d);
+        path.setAttribute("d", points.map((p, i) =>
+            `${i ? "L" : "M"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+        ).join(" "));
     }
 
     function clearPower() {
@@ -172,18 +123,40 @@
         ball.classList.remove("flying");
         ball.style.transition = "none";
         ball.style.left = "50%";
-        ball.style.top = "82%";
+        ball.style.top = "77%";
         ball.style.width = "";
         ball.style.transform = "translate(-50%, -50%) rotate(0deg) scale(1)";
         void ball.offsetWidth;
         ball.style.transition = "";
     }
 
-    function resetKeeper() {
-        keeper.style.transition = "left .22s ease, top .22s ease, transform .22s ease";
-        keeper.style.left = `${keeperHome}%`;
+    function keeperRender() {
+        keeper.style.transition = "none";
+        keeper.style.left = `${keeperX / W * 100}%`;
         keeper.style.top = "6%";
         keeper.style.transform = "translateX(-50%)";
+    }
+
+    function resetKeeper() {
+        keeperX = rand(430, 570);
+        keeperDirection = Math.random() < 0.5 ? -1 : 1;
+        keeperVelocity = 0;
+        keeperTargetX = null;
+        keeperDiving = false;
+        keeperRender();
+    }
+
+    function resetShotScene() {
+        phase = "ready";
+        drag = null;
+        flight = null;
+        setPath([]);
+        clearPower();
+        resetBall();
+        keeperTargetX = null;
+        keeperDiving = false;
+        const result = $("shotResult");
+        if (result) result.className = "shot-result";
     }
 
     function newRound() {
@@ -192,516 +165,200 @@
             clearTimeout(roundTimeout);
             roundTimeout = 0;
         }
-        advancePending = false;
-
-        phase = "ready";
-        if (resultTimeout) { clearTimeout(resultTimeout); resultTimeout = 0; }
-        const shotResult = $("shotResult");
-        if (shotResult) shotResult.className = "shot-result";
-        drag = null;
-        flightState = null;
-        cancelAnimationFrame(animationId);
-        animationId = 0;
-
-        resetBall();
-        resetKeeper();
-        setPath([]);
-        clearPower();
-
-        const requirements = currentRequirements();
-        setText(
-            "goalText",
-            `Забей минимум ${requirements.goals} из ${ROUNDS_PER_LEVEL}, из них не менее ${requirements.targetGoals} - в подсвеченную область`
-        );
-
-        target.x = randomBetween(30, 70) * 10;
-        target.y = randomBetween(17, 27) * 6;
-
-        keeperHome = randomBetween(38, 62);
-        resetKeeper();
-        $("targetGlow").style.left = `${target.x / VIEW_WIDTH * 100}%`;
-        $("targetGlow").style.top = `${target.y / VIEW_HEIGHT * 100}%`;
-
-        setText("feedback", "");
+        resetShotScene();
+        updateGoalSize();
+        setText("goalText", `Забей ${cfg().goals} голов за ${cfg().time} секунд. Вратарь ускоряется, а ворота становятся уже.`);
+        setText("feedback", "Оттяни мяч назад, чтобы зарядить удар");
         updateHud();
     }
 
     function pointFromEvent(event) {
         const rect = field.getBoundingClientRect();
         return {
-            x: clamp((event.clientX - rect.left) / rect.width * VIEW_WIDTH, 0, VIEW_WIDTH),
-            y: clamp((event.clientY - rect.top) / rect.height * VIEW_HEIGHT, 0, VIEW_HEIGHT)
+            x: clamp((event.clientX - rect.left) / rect.width * W, 0, W),
+            y: clamp((event.clientY - rect.top) / rect.height * H, 0, H)
         };
     }
 
-    function isNearBall(event) {
+    function nearBall(event) {
         const rect = ball.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        const radius = Math.max(rect.width, rect.height) * 0.8 + 10;
-        return Math.hypot(event.clientX - centerX, event.clientY - centerY) <= radius;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.hypot(event.clientX - cx, event.clientY - cy) <= Math.max(rect.width, rect.height) * 0.85 + 12;
     }
 
-    function appendAimPoint(point) {
-        if (!drag || drag.length >= MAX_DRAW_LENGTH) return false;
-        const previous = drag.points[drag.points.length - 1];
-        const distance = pointDistance(previous, point);
-        if (distance < 2.5) return false;
+    function calculateAim(pointer) {
+        const dx = pointer.x - BALL_START.x;
+        const dy = pointer.y - BALL_START.y;
+        const pullY = Math.max(0, dy);
+        const pullX = dx;
+        const pullLength = Math.hypot(pullX, pullY);
+        const strength = clamp((pullLength - 8) / 96, 0.18, 1);
 
-        const remaining = MAX_DRAW_LENGTH - drag.length;
-        const acceptedDistance = Math.min(distance, remaining);
-        const ratio = acceptedDistance / distance;
-        const acceptedPoint = {
-            x: previous.x + (point.x - previous.x) * ratio,
-            y: previous.y + (point.y - previous.y) * ratio
+        const lateralRatio = pullX / Math.max(75, pullY + 45);
+        const targetX = clamp(500 - lateralRatio * 260, 500 - cfg().goalHalf - 95, 500 + cfg().goalHalf + 95);
+        const targetY = clamp(214 - strength * 118, 78, 214);
+        const curve = clamp(-pullX / 210, -1, 1) * (8 + strength * 13);
+
+        return { x: targetX, y: targetY, strength, curve };
+    }
+
+    function buildTrajectory(aim) {
+        const start = { ...BALL_START };
+        const end = { x: aim.x, y: aim.y };
+        const control = {
+            x: (start.x + end.x) / 2 + aim.curve,
+            y: (start.y + end.y) / 2 - 42 - aim.strength * 35
         };
-
-        drag.points.push(acceptedPoint);
-        drag.length += acceptedDistance;
-        if (drag.points.length > MAX_DRAW_POINTS) {
-            const reduced = [];
-            const step = (drag.points.length - 1) / (MAX_DRAW_POINTS - 1);
-            for (let index = 0; index < MAX_DRAW_POINTS; index++) {
-                reduced.push(drag.points[Math.round(index * step)]);
-            }
-            drag.points = reduced;
+        const points = [];
+        for (let i = 0; i <= 80; i++) {
+            const t = i / 80;
+            const mt = 1 - t;
+            points.push({
+                x: mt * mt * start.x + 2 * mt * t * control.x + t * t * end.x,
+                y: mt * mt * start.y + 2 * mt * t * control.y + t * t * end.y
+            });
         }
-        drag.last = acceptedPoint;
-        drag.limitReached = acceptedDistance < distance || drag.length >= MAX_DRAW_LENGTH;
-        return true;
+        return points;
+    }
+
+    function drawAimPreview(aim) {
+        const trajectory = buildTrajectory(aim);
+        const previewEnd = Math.floor(trajectory.length * 0.31);
+        const count = cfg().previewPoints;
+        const preview = [];
+        for (let i = 0; i < count; i++) {
+            const index = Math.round(previewEnd * i / (count - 1));
+            preview.push(trajectory[index]);
+        }
+        setPath(preview);
     }
 
     function startAim(event) {
         if (paused || finished || phase !== "ready") return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
-        if (!isNearBall(event)) return;
-
+        if (!nearBall(event)) return;
         event.preventDefault();
-        try {
-            field.setPointerCapture(event.pointerId);
-        } catch (error) {
-        }
+        try { field.setPointerCapture(event.pointerId); } catch (_) {}
 
         phase = "aim";
-        holdStart = performance.now();
-        drag = {
-            pointerId: event.pointerId,
-            points: [{ x: BALL_START.x, y: BALL_START.y }],
-            last: { x: BALL_START.x, y: BALL_START.y },
-            length: 0,
-            limitReached: false
-        };
-
+        drag = { pointerId: event.pointerId, point: { ...BALL_START } };
         setPath([]);
-        powerLoop();
-    }
-
-    function powerLoop() {
-        if (phase !== "aim" || !drag) return;
-        const heldMs = performance.now() - holdStart;
-        const percent = clamp(heldMs / POWER_DURATION * 100, 0, 100);
-        powerFill.style.width = `${percent}%`;
-        setText("powerValue", `${Math.round(percent)}%`);
-        animationId = requestAnimationFrame(powerLoop);
+        setText("feedback", "Отпусти мяч, чтобы выполнить удар");
     }
 
     function moveAim(event) {
         if (phase !== "aim" || !drag || event.pointerId !== drag.pointerId) return;
         event.preventDefault();
-
-        if (appendAimPoint(pointFromEvent(event))) {
-            setPath(smoothStroke(drag.points));
-        }
-    }
-
-    function pointDistance(a, b) {
-        return Math.hypot(b.x - a.x, b.y - a.y);
-    }
-
-    function resamplePath(points, count) {
-        if (!points || points.length < 2) return points ? points.slice() : [];
-
-        const lengths = [0];
-        let totalLength = 0;
-        for (let index = 1; index < points.length; index++) {
-            totalLength += pointDistance(points[index - 1], points[index]);
-            lengths.push(totalLength);
-        }
-
-        if (totalLength < 0.001) return Array.from({ length: count }, () => ({ ...points[0] }));
-
-        const result = [];
-        let segment = 1;
-        for (let index = 0; index < count; index++) {
-            const wanted = totalLength * index / (count - 1);
-            while (segment < lengths.length - 1 && lengths[segment] < wanted) segment++;
-            const startLength = lengths[segment - 1];
-            const segmentLength = Math.max(0.001, lengths[segment] - startLength);
-            const t = clamp((wanted - startLength) / segmentLength, 0, 1);
-            const a = points[segment - 1];
-            const b = points[segment];
-            result.push({
-                x: a.x + (b.x - a.x) * t,
-                y: a.y + (b.y - a.y) * t
-            });
-        }
-        result[0] = { ...points[0] };
-        result[result.length - 1] = { ...points[points.length - 1] };
-        return result;
-    }
-
-    function catmullRomPoint(p0, p1, p2, p3, t) {
-        const t2 = t * t;
-        const t3 = t2 * t;
-        return {
-            x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
-            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
-        };
-    }
-
-    function smoothStroke(points) {
-        const cleaned = [];
-        for (const point of points || []) {
-            if (!cleaned.length || pointDistance(cleaned[cleaned.length - 1], point) >= 3.5) {
-                cleaned.push({ x: point.x, y: point.y });
-            }
-        }
-
-        if (cleaned.length < 2) return [{ ...BALL_START }, { ...BALL_START }];
-
-        if (cleaned.length > 84) {
-            const reduced = [];
-            const step = (cleaned.length - 1) / 83;
-            for (let index = 0; index < 84; index++) {
-                reduced.push(cleaned[Math.round(index * step)]);
-            }
-            cleaned.splice(0, cleaned.length, ...reduced);
-        }
-
-        const filtered = cleaned.map((point, index) => {
-            if (index === 0 || index === cleaned.length - 1) return { ...point };
-            const previous = cleaned[index - 1];
-            const next = cleaned[index + 1];
-            return {
-                x: previous.x * 0.2 + point.x * 0.6 + next.x * 0.2,
-                y: previous.y * 0.2 + point.y * 0.6 + next.y * 0.2
-            };
-        });
-
-        const dense = [filtered[0]];
-        for (let index = 0; index < filtered.length - 1; index++) {
-            const p0 = filtered[Math.max(0, index - 1)];
-            const p1 = filtered[index];
-            const p2 = filtered[index + 1];
-            const p3 = filtered[Math.min(filtered.length - 1, index + 2)];
-            for (let step = 1; step <= 6; step++) {
-                dense.push(catmullRomPoint(p0, p1, p2, p3, step / 6));
-            }
-        }
-
-        return resamplePath(dense, 64);
-    }
-
-    function analyzeStrokeCurvature(stroke) {
-        const start = BALL_START;
-        const end = stroke[stroke.length - 1] || BALL_START;
-        const chordX = end.x - start.x;
-        const chordY = end.y - start.y;
-        const chordLen = Math.max(Math.hypot(chordX, chordY), 1);
-
-        let maxAbsDeviation = 0;
-        let signedMaxDeviation = 0;
-
-        for (let index = 1; index < stroke.length - 1; index++) {
-            const p = stroke[index];
-            const deviation = (chordX * (p.y - start.y) - chordY * (p.x - start.x)) / chordLen;
-            if (Math.abs(deviation) > maxAbsDeviation) {
-                maxAbsDeviation = Math.abs(deviation);
-                signedMaxDeviation = deviation;
-            }
-        }
-
-        const curveRatio = signedMaxDeviation / Math.max(chordLen * 0.15, 50);
-        return clamp(curveRatio, -1.3, 1.3);
-    }
-
-    function applyAimAssist(rawX, rawY) {
-        let aimX = rawX;
-        let aimY = rawY;
-
-        const assistXRange = 70;
-        const assistYRange = 55;
-
-        if (aimX < GOAL.left) {
-            const gap = GOAL.left - aimX;
-            if (gap < assistXRange) {
-                const weight = 1 - gap / assistXRange;
-                const target = GOAL.left + 25;
-                aimX += (target - aimX) * weight;
-            }
-        } else if (aimX > GOAL.right) {
-            const gap = aimX - GOAL.right;
-            if (gap < assistXRange) {
-                const weight = 1 - gap / assistXRange;
-                const target = GOAL.right - 25;
-                aimX += (target - aimX) * weight;
-            }
-        }
-
-        if (aimY > GOAL.bottom) {
-            const gap = aimY - GOAL.bottom;
-            if (gap < assistYRange) {
-                const weight = 1 - gap / assistYRange;
-                const target = GOAL.bottom - 22;
-                aimY += (target - aimY) * weight;
-            }
-        } else if (aimY < GOAL.top) {
-            const gap = GOAL.top - aimY;
-            if (gap < assistYRange) {
-                const weight = 1 - gap / assistYRange;
-                const target = GOAL.top + 20;
-                aimY += (target - aimY) * weight;
-            }
-        }
-
-        aimX = clamp(aimX, GOAL.left - 95, GOAL.right + 95);
-        aimY = clamp(aimY, GOAL.top - 45, GOAL.bottom + 85);
-
-        return { x: aimX, y: aimY };
-    }
-
-    function calculateShotAim(points) {
-        const stroke = smoothStroke(points);
-        const endpoint = stroke[stroke.length - 1] || BALL_START;
-        const curvature = analyzeStrokeCurvature(stroke);
-        const assisted = applyAimAssist(endpoint.x, endpoint.y);
-        const chordLen = pointDistance(BALL_START, endpoint);
-
-        return {
-            x: assisted.x,
-            y: assisted.y,
-            stroke,
-            strokeLength: chordLen,
-            magnusBase: curvature * 11,
-            usedFallback: false
-        };
-    }
-
-    function buildShotPath(aim) {
-        const start = { x: BALL_START.x, y: BALL_START.y };
-        const end = { x: aim.x, y: aim.y };
-        const dx = end.x - start.x;
-        const dy = end.y - start.y;
-        const length = Math.max(Math.hypot(dx, dy), 1);
-        const perpX = -dy / length;
-        const perpY = dx / length;
-        const midX = (start.x + end.x) / 2;
-        const midY = (start.y + end.y) / 2;
-        const bend = clamp(aim.magnus * 8, -80, 80);
-        const lift = aim.lift;
-        const ctrlX = midX + perpX * bend;
-        const ctrlY = midY + perpY * bend - lift * 2;
-
-        const dense = [];
-        const samples = 96;
-        for (let index = 0; index <= samples; index++) {
-            const t = index / samples;
-            const mt = 1 - t;
-            dense.push({
-                x: mt * mt * start.x + 2 * mt * t * ctrlX + t * t * end.x,
-                y: mt * mt * start.y + 2 * mt * t * ctrlY + t * t * end.y
-            });
-        }
-
-        const trajectory = resamplePath(dense, 64);
-        trajectory[0] = { ...BALL_START };
-        trajectory[trajectory.length - 1] = { x: aim.x, y: aim.y };
-        return trajectory;
-    }
-
-    function getShotPosition(aim, progress) {
-        const trajectory = aim.trajectory;
-        const scaled = clamp(progress, 0, 1) * (trajectory.length - 1);
-        const index = Math.floor(scaled);
-        const nextIndex = Math.min(trajectory.length - 1, index + 1);
-        const mix = scaled - index;
-        const a = trajectory[index];
-        const b = trajectory[nextIndex];
-        return {
-            x: a.x + (b.x - a.x) * mix,
-            y: a.y + (b.y - a.y) * mix
-        };
-    }
-
-    function keeperSettings() {
-        const levelStep = level - 1;
-        return {
-            reactionMs: Math.max(190, config.reactionMs - levelStep * 13),
-            diveMs: Math.max(225, config.diveMs - levelStep * 20),
-            followX: Math.min(0.88, config.followX + levelStep * 0.045),
-            followY: Math.min(0.68, config.followY + levelStep * 0.035),
-            jitterX: Math.max(12, config.jitterX - levelStep * 3),
-            jitterY: Math.max(10, config.jitterY - levelStep * 2),
-            saveChance: Math.min(0.42, config.saveChance + levelStep * 0.03)
-        };
-    }
-
-    function makeKeeperPlan(aim) {
-        const settings = keeperSettings();
-        const homeX = keeperHome * 10;
-        const homeY = 174;
-
-        const lateralDirection = Math.sign(aim.x - homeX) || (Math.random() < 0.5 ? -1 : 1);
-        const extraStep = Math.abs(aim.x - homeX) > 45 ? lateralDirection * randomBetween(8, 24) : lateralDirection * randomBetween(4, 13);
-        const lateralTravel = Math.max(Math.abs(aim.x - homeX) * settings.followX, 52);
-        const predictedX = clamp(
-            homeX + lateralDirection * lateralTravel + extraStep + randomBetween(-settings.jitterX, settings.jitterX),
-            205,
-            795
-        );
-        const predictedY = clamp(
-            homeY + (aim.y - homeY) * settings.followY + randomBetween(-settings.jitterY, settings.jitterY),
-            70,
-            220
-        );
-
-        const leftPercent = clamp(predictedX / 10, 23, 77);
-        const topPercent = clamp(predictedY / 6 - 12, 4, 23);
-        const centerX = leftPercent * 10;
-        const centerY = (topPercent + 12) * 6;
-        const direction = Math.sign(predictedX - homeX) || Math.sign(aim.x - homeX) || 1;
-        const reachesBall =
-            Math.abs(aim.x - centerX) <= 72 &&
-            Math.abs(aim.y - centerY) <= 62;
-
-        return {
-            reactionMs: settings.reactionMs,
-            diveMs: settings.diveMs,
-            leftPercent,
-            topPercent,
-            centerX,
-            centerY,
-            direction,
-            canSave: reachesBall && Math.random() < settings.saveChance
-        };
-    }
-
-    function applyKeeperDive(plan) {
-        keeper.style.transition = `left ${plan.diveMs}ms cubic-bezier(.18,.7,.25,1), top ${plan.diveMs}ms cubic-bezier(.18,.7,.25,1), transform ${plan.diveMs}ms ease`;
-        keeper.style.left = `${plan.leftPercent}%`;
-        keeper.style.top = `${plan.topPercent}%`;
-        keeper.style.transform = `translateX(-50%) rotate(${plan.direction * 31}deg) scale(1.1, 1.06)`;
+        drag.point = pointFromEvent(event);
+        const aim = calculateAim(drag.point);
+        const percent = Math.round(aim.strength * 100);
+        powerFill.style.width = `${percent}%`;
+        setText("powerValue", `${percent}%`);
+        drawAimPreview(aim);
     }
 
     function finishAim(event) {
         if (phase !== "aim" || !drag || event.pointerId !== drag.pointerId) return;
         event.preventDefault();
-
-        appendAimPoint(pointFromEvent(event));
-        cancelAnimationFrame(animationId);
-        animationId = 0;
-
-        const points = drag.points.slice();
-        const heldMs = performance.now() - holdStart;
+        drag.point = pointFromEvent(event);
+        const pointer = drag.point;
         drag = null;
 
-        const furthestPoint = points.reduce((best, point) => {
-            return Math.hypot(point.x - BALL_START.x, point.y - BALL_START.y) >
-            Math.hypot(best.x - BALL_START.x, best.y - BALL_START.y) ? point : best;
-        }, points[0]);
-        const furthestDistance = Math.hypot(
-            furthestPoint.x - BALL_START.x,
-            furthestPoint.y - BALL_START.y
-        );
-        const aimPoint = calculateShotAim(points);
-
-        if (furthestDistance < 32 || aimPoint.y > BALL_START.y - 18) {
+        const pullY = pointer.y - BALL_START.y;
+        const pullX = pointer.x - BALL_START.x;
+        if (pullY < 12 && Math.hypot(pullX, pullY) < 55) {
             phase = "ready";
             setPath([]);
             clearPower();
-            setText("feedback", "Веди курсор от мяча вверх, в сторону ворот");
+            setText("feedback", "Оттяни мяч назад, а не толкай его к воротам");
             return;
         }
 
-        const strength = clamp(heldMs / POWER_DURATION, 0.32, 1);
-        const aim = {
-            ...aimPoint,
-            strength,
-            lift: 10 + strength * 16,
-            magnus: aimPoint.magnusBase * (0.68 + strength * 0.32)
-        };
-        aim.trajectory = buildShotPath(aim);
-        aim.flightLength = aim.trajectory.reduce((length, point, index) => {
-            return index ? length + pointDistance(aim.trajectory[index - 1], point) : length;
-        }, 0);
-
-        powerFill.style.width = `${Math.round(strength * 100)}%`;
-        setText("powerValue", `${Math.round(strength * 100)}%`);
-        setPath(aim.trajectory);
-
-        phase = "flight";
-        launch(aim);
-    }
-
-    function launch(aim) {
-        ball.classList.add("flying");
-        const duration = clamp(440 + aim.flightLength * 0.38 - aim.strength * 125, 470, 780);
-        const keeperPlan = makeKeeperPlan(aim);
-
-        flightState = {
-            elapsed: 0,
-            lastFrame: 0,
-            duration,
-            keeperPlan,
-            keeperReacted: false,
-            frame: null
-        };
-
-        function animate(now) {
-            const state = flightState;
-            if (!state || paused || phase !== "flight") return;
-
-            if (state.lastFrame) state.elapsed += now - state.lastFrame;
-            state.lastFrame = now;
-
-            if (!state.keeperReacted && state.elapsed >= state.keeperPlan.reactionMs) {
-                applyKeeperDive(state.keeperPlan);
-                state.keeperReacted = true;
-            }
-
-            const progress = clamp(state.elapsed / state.duration, 0, 1);
-            const rect = field.getBoundingClientRect();
-            const position = getShotPosition(aim, progress);
-            const x = position.x;
-            const y = position.y;
-            const scale = 1 - 0.4 * progress;
-            const rotation = 760 * progress + aim.magnus * progress * 3.2;
-
-            ball.style.left = `${x / VIEW_WIDTH * rect.width}px`;
-            ball.style.top = `${y / VIEW_HEIGHT * rect.height}px`;
-            ball.style.transform = `translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`;
-
-            if (progress < 1) {
-                animationId = requestAnimationFrame(animate);
-            } else {
-                animationId = 0;
-                const completedPlan = state.keeperPlan;
-                flightState = null;
-                resolveShot(aim, completedPlan);
-            }
+        const aim = calculateAim(pointer);
+        if (aim.strength < 0.2) {
+            phase = "ready";
+            setPath([]);
+            clearPower();
+            setText("feedback", "Оттяни мяч немного дальше для более сильного удара");
+            return;
         }
 
-        flightState.frame = animate;
-        animationId = requestAnimationFrame(animate);
+        shots++;
+        aim.trajectory = buildTrajectory(aim);
+        aim.flightLength = aim.trajectory.reduce((sum, p, i) => i ? sum + dist(aim.trajectory[i - 1], p) : sum, 0);
+        setPath([]);
+        phase = "flight";
+        ball.classList.add("flying");
+        const duration = clamp(760 - aim.strength * 260 + aim.flightLength * 0.08, 430, 760);
+
+        flight = {
+            aim,
+            duration,
+            elapsed: 0,
+            last: 0,
+            stallRemaining: 0,
+            collisionChecked: false
+        };
+        keeperDiving = false;
+        setText("feedback", "Удар!");
+        updateHud();
     }
 
-    function isInsideTarget(aim) {
-        const normalizedX = (aim.x - target.x) / TARGET_RADIUS_X;
-        const normalizedY = (aim.y - target.y) / TARGET_RADIUS_Y;
-        return normalizedX * normalizedX + normalizedY * normalizedY <= 1;
+    function pointOnFlight(progress) {
+        const points = flight.aim.trajectory;
+        const scaled = progress * (points.length - 1);
+        const i = Math.floor(scaled);
+        const t = scaled - i;
+        const a = points[i];
+        const b = points[Math.min(points.length - 1, i + 1)];
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
     }
 
-    let resultTimeout = 0;
+    function keeperStep(dt, elapsed = 0, ballPoint = null) {
+        const bounds = goalBounds();
+        const minX = bounds.left + 50;
+        const maxX = bounds.right - 50;
+        let targetX = null;
+
+        if (phase === "flight" && flight && ballPoint && ballPoint.y < 330) {
+            targetX = clamp(ballPoint.x, minX, maxX);
+        }
+
+        if (targetX !== null) {
+            const dx = targetX - keeperX;
+            const acceleration = cfg().keeperAccel * 2.1 * difficultyScale;
+            const maxSpeed = cfg().keeperSpeed * 2.15 * difficultyScale;
+            keeperVelocity += Math.sign(dx) * acceleration * dt;
+            keeperVelocity = clamp(keeperVelocity, -maxSpeed, maxSpeed);
+            if (Math.abs(dx) < 5) keeperVelocity *= 0.72;
+            const step = clamp(keeperVelocity * dt, -Math.abs(dx), Math.abs(dx));
+            keeperX = clamp(keeperX + step, minX, maxX);
+        } else {
+            const speed = (cfg().keeperStartSpeed + cfg().keeperAccel * levelTime) * difficultyScale;
+            keeperVelocity = keeperDirection * speed;
+            keeperX += keeperVelocity * dt;
+
+            if (keeperX <= minX) {
+                keeperX = minX;
+                keeperDirection = 1;
+            } else if (keeperX >= maxX) {
+                keeperX = maxX;
+                keeperDirection = -1;
+            }
+        }
+        keeperRender();
+    }
+
+    function renderBall(progress) {
+        const point = pointOnFlight(progress);
+        const rect = field.getBoundingClientRect();
+        const scale = 1 - 0.42 * progress;
+        const rotation = 900 * progress + flight.aim.curve * progress * 2;
+        ball.style.left = `${point.x / W * rect.width}px`;
+        ball.style.top = `${point.y / H * rect.height}px`;
+        ball.style.transform = `translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`;
+    }
 
     function showShotResult(outcome) {
         const result = $("shotResult");
@@ -712,94 +369,62 @@
         resultTimeout = setTimeout(() => {
             result.classList.remove("visible");
             resultTimeout = 0;
-        }, 720);
+        }, 700);
     }
 
-    function resolveShot(aim, keeperPlan) {
+    function resolveShot(aim) {
         phase = "settle";
-
-        const inGoal =
-            aim.x >= GOAL.left && aim.x <= GOAL.right &&
-            aim.y >= GOAL.top && aim.y <= GOAL.bottom;
-        const saved = inGoal && keeperPlan.canSave;
-        const inTarget = inGoal && isInsideTarget(aim);
-
+        const bounds = goalBounds();
+        const inGoal = aim.x >= bounds.left && aim.x <= bounds.right && aim.y >= bounds.top && aim.y <= bounds.bottom;
+        const keeperCenterY = 165;
+        const horizontalGap = Math.abs(aim.x - keeperX);
+        const verticalGap = Math.abs(aim.y - keeperCenterY);
+        const saved = inGoal && horizontalGap < 112 * cfg().keeperReach && verticalGap < 76;
         let outcome;
         let points = 0;
-        let targetGoal = false;
 
         if (!inGoal) {
             outcome = "Мимо ворот";
-            points = -8;
+            points = -4;
         } else if (saved) {
             outcome = "Вратарь отбил мяч";
-            points = -5;
-
+            points = -2;
             const rect = field.getBoundingClientRect();
-            ball.style.transition = "left .14s ease, top .14s ease, transform .14s ease";
-            ball.style.left = `${keeperPlan.centerX / VIEW_WIDTH * rect.width}px`;
-            ball.style.top = `${keeperPlan.centerY / VIEW_HEIGHT * rect.height}px`;
-            ball.style.transform = "translate(-50%, -50%) rotate(720deg) scale(.52)";
+            ball.style.transition = "left .16s ease, top .16s ease, transform .16s ease";
+            ball.style.left = `${keeperX / W * rect.width}px`;
+            ball.style.top = `${keeperCenterY / H * rect.height}px`;
+            ball.style.transform = "translate(-50%, -50%) rotate(720deg) scale(.5)";
         } else {
             outcome = "Гол";
             goals++;
-            if (inTarget) {
-                targetHits++;
-                targetGoal = true;
-                points = 110;
-            } else {
-                points = 55;
-            }
+            points = 60;
         }
 
         if (outcome !== "Гол") misses++;
-
-        points = Math.round(points * config.multiplier);
+        points = Math.round(points * scoreMultiplier);
         score += points;
-        session.history.push({
-            level,
-            round,
-            outcome,
-            points,
-            targetHit: targetGoal
-        });
-
-        setText("feedback", `+${points} очков`);
+        session.history.push({ level, round: shots, outcome, points });
+        setText("feedback", `${points > 0 ? "+" : ""}${points} очков`);
         showShotResult(outcome);
         updateHud();
         save();
 
-        roundTimeout = setTimeout(() => {
+        roundTimeout = setTimeout(function tick() {
             roundTimeout = 0;
             if (finished) return;
             if (paused) {
-                advancePending = true;
+                roundTimeout = setTimeout(tick, 100);
                 return;
             }
-            advanceAfterShot();
-        }, 900);
-    }
-
-    function advanceAfterShot() {
-        if (finished || paused) return;
-        if (round >= ROUNDS_PER_LEVEL) {
-            finishLevel(false);
-        } else {
-            round++;
             newRound();
-        }
+        }, 850);
     }
 
     function cancelAim(message) {
         if (phase !== "aim") return;
         if (drag && field.hasPointerCapture?.(drag.pointerId)) {
-            try {
-                field.releasePointerCapture(drag.pointerId);
-            } catch (error) {
-            }
+            try { field.releasePointerCapture(drag.pointerId); } catch (_) {}
         }
-        cancelAnimationFrame(animationId);
-        animationId = 0;
         drag = null;
         phase = "ready";
         setPath([]);
@@ -809,20 +434,16 @@
 
     function pause() {
         if (finished || paused) return;
-        if (phase === "aim") {
-            cancelAim("Удар отменен. Нажми на мяч, чтобы попробовать еще раз");
-        }
-
+        if (phase === "aim") cancelAim("Удар отменен. Попробуй еще раз");
         paused = true;
-        if (flightState) flightState.lastFrame = 0;
+        if (flight) flight.last = 0;
+        lastFrame = 0;
         cancelAnimationFrame(animationId);
         animationId = 0;
         $("pauseOverlay").hidden = false;
         $("pauseBtn").textContent = "Продолжить";
-        if (timerId) {
-            clearInterval(timerId);
-            timerId = 0;
-        }
+        if (timerId) clearInterval(timerId);
+        timerId = 0;
     }
 
     function resume() {
@@ -830,16 +451,11 @@
         paused = false;
         $("pauseOverlay").hidden = true;
         $("pauseBtn").textContent = "Пауза";
-
-        if (phase === "flight" && flightState) {
-            flightState.lastFrame = 0;
-            animationId = requestAnimationFrame(flightState.frame);
+        lastFrame = 0;
+        if (!finished) {
+            animationId = requestAnimationFrame(frameLoop);
+            startTimer();
         }
-        if (advancePending) {
-            advancePending = false;
-            advanceAfterShot();
-        }
-        if (!finished) startTimer();
     }
 
     function startTimer() {
@@ -860,83 +476,91 @@
         timerId = 0;
         if (roundTimeout) clearTimeout(roundTimeout);
         roundTimeout = 0;
-        advancePending = false;
         cancelAnimationFrame(animationId);
         animationId = 0;
-        flightState = null;
+        flight = null;
         phase = "done";
 
-        const requirements = currentRequirements();
-        const passed =
-            goals >= requirements.goals &&
-            targetHits >= requirements.targetGoals;
-
-        if (passed && !completedLevels.includes(level)) {
-            completedLevels.push(level);
-        }
+        const passed = goals >= cfg().goals;
+        if (passed && !completedLevels.includes(level)) completedLevels.push(level);
         save();
 
-        const overlay = $("resultOverlay");
-        overlay.hidden = false;
-        const resultDetails = `Голы: ${goals} из ${ROUNDS_PER_LEVEL} (нужно ${requirements.goals}). Голы в подсвеченную область: ${targetHits} (нужно ${requirements.targetGoals}).`;
-
+        $("resultOverlay").hidden = false;
+        const details = `Голы: ${goals} (нужно ${cfg().goals}). Удары: ${shots}.`;
         $("continueBtn").hidden = false;
         $("restartBtn").hidden = true;
+
         if (level < 3 && passed) {
             setText("resultTitle", `Уровень ${level} пройден!`);
-            setText("resultText", `${resultDetails} Открыт следующий уровень.`);
+            setText("resultText", `${details} Ворота на следующем уровне станут немного уже, а вратарь — быстрее.`);
             $("continueBtn").textContent = "Следующий уровень";
             $("continueBtn").onclick = () => {
                 level++;
-                round = 1;
                 goals = 0;
                 misses = 0;
-                targetHits = 0;
-                remaining = config.time;
+                shots = 0;
+                remaining = cfg().time;
+                levelTime = 0;
                 finished = false;
-                overlay.hidden = true;
+                $("resultOverlay").hidden = true;
                 session.level = level;
+                updateGoalSize();
+                resetKeeper();
                 save();
                 newRound();
                 startTimer();
+                cancelAnimationFrame(animationId);
+                lastFrame = 0;
+                animationId = requestAnimationFrame(frameLoop);
             };
         } else if (level === 3 && passed) {
             setText("resultTitle", "Игра пройдена!");
-            setText("resultText", `Все три уровня завершены. ${resultDetails} Итоговый счет: ${score}.`);
+            setText("resultText", `Все три уровня завершены. ${details} Итоговый счет: ${score}.`);
             $("continueBtn").hidden = true;
             $("restartBtn").hidden = false;
         } else {
             setText("resultTitle", timeUp ? "Время вышло" : "Уровень завершен");
-            setText("resultText", `Уровень не пройден. ${resultDetails} Следующий уровень останется закрытым.`);
+            setText("resultText", `Уровень не пройден. ${details} Попробуй еще раз.`);
             $("continueBtn").hidden = true;
             $("restartBtn").hidden = false;
         }
+        updateHud();
     }
 
     function finishGame() {
+        if (savingResult) return;
+        savingResult = true;
+        const button = $("finishGameBtn");
+        if (button) button.disabled = true;
         const result = {
             name: session.name,
+            mode,
+            modeLabel: session.modeLabel || "Пенальти",
             score,
             difficulty,
             difficultyLabel: session.difficultyLabel || difficulty,
             completedLevels: completedLevels.length,
             completedAt: new Date().toISOString()
         };
-        window.GameStorage.addResult(result);
-        window.GameStorage.clearSession();
-        location.href = "./rating.html";
+        try {
+            window.GameStorage.addResult(result);
+            session.status = "finished";
+            window.GameStorage.saveSession(session);
+            location.href = "./index.html";
+        } catch (_) {
+            savingResult = false;
+            if (button) button.disabled = false;
+            setText("resultText", "Не удалось сохранить результат. Проверь доступ к сохранению данных сайта.");
+        }
     }
 
     function restartSamePlayer() {
         Object.assign(session, {
-            level: 1,
-            score: 0,
-            currentRound: 1,
-            completedLevels: [],
-            history: []
+            level: 1, score: 0, currentRound: 1,
+            completedLevels: [], history: []
         });
         if (!window.GameStorage.saveSession(session)) {
-            setText("resultText", "Не удалось начать новую игру. Проверь доступ к сохранению данных сайта и попробуй еще раз");
+            setText("resultText", "Не удалось начать новую игру. Проверь доступ к сохранению данных сайта.");
             return;
         }
         location.href = "./game.html";
@@ -945,19 +569,58 @@
     $("pauseBtn").addEventListener("click", () => paused ? resume() : pause());
     $("resumeBtn").addEventListener("click", resume);
     $("restartBtn").addEventListener("click", restartSamePlayer);
+    $("finishGameBtn").addEventListener("click", finishGame);
     $("finishBtn").addEventListener("click", () => finishLevel(false));
-
     field.addEventListener("pointerdown", startAim);
     field.addEventListener("pointermove", moveAim);
-    field.addEventListener("pointerup", finishAim);
-    field.addEventListener("pointercancel", () => {
-        cancelAim("Жест отменен. Попробуй еще раз");
+    field.addEventListener("pointerup", (event) => {
+        finishAim(event);
+        if (phase === "flight" && flight) {
+            flight.last = 0;
+            lastFrame = 0;
+        }
     });
+    field.addEventListener("pointercancel", () => cancelAim("Жест отменен. Попробуй еще раз"));
+    window.addEventListener("blur", () => cancelAim("Удар отменен. Попробуй еще раз"));
 
-    window.addEventListener("blur", () => {
-        cancelAim("Удар отменен. Нажми на мяч, чтобы попробовать еще раз");
-    });
+    function frameLoop(now) {
+        if (paused || finished) return;
+        const dt = lastFrame ? Math.min(0.04, (now - lastFrame) / 1000) : 0.016;
+        levelTime += dt;
+
+        if (phase === "flight" && flight) {
+            const frameMs = flight.last ? now - flight.last : 0;
+            flight.last = now;
+            if (flight.stallRemaining > 0) {
+                flight.stallRemaining = Math.max(0, flight.stallRemaining - frameMs);
+            } else {
+                flight.elapsed += frameMs;
+                const progress = clamp(flight.elapsed / flight.duration, 0, 1);
+                const ballPoint = pointOnFlight(progress);
+                keeperStep(dt, flight.elapsed, ballPoint);
+                if (!flight.collisionChecked && ballPoint.y <= 235 && Math.abs(ballPoint.x - keeperX) < 58 && Math.abs(ballPoint.y - 165) < 58) {
+                    flight.collisionChecked = true;
+                    flight.stallRemaining = 145;
+                }
+                renderBall(progress);
+                if (progress >= 1) {
+                    const completedAim = flight.aim;
+                    flight = null;
+                    resolveShot(completedAim);
+                }
+            }
+        } else if (phase === "ready" || phase === "aim") {
+            keeperStep(dt, 0);
+            keeperRender();
+        }
+        lastFrame = now;
+        animationId = requestAnimationFrame(frameLoop);
+    }
 
     newRound();
+    resetKeeper();
+    updateHud();
     startTimer();
+    lastFrame = 0;
+    animationId = requestAnimationFrame(frameLoop);
 })();
