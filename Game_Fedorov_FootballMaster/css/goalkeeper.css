@@ -9,20 +9,27 @@ body.goalkeeper-mode .field {
     background-repeat: no-repeat;
 }
 
-.goalkeeper-view {
+.goalkeeper-goal {
     position: absolute;
-    inset: 0;
+    z-index: 3;
+    left: 50%;
+    bottom: 0;
+    top: auto;
     width: 100%;
     height: 100%;
-    object-fit: fill;
-    z-index: 1;
+    max-width: none;
+    object-fit: contain;
+    object-position: center bottom;
+    transform: translateX(-50%);
+    display: block;
     pointer-events: none;
     user-select: none;
+    filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .24));
 }
 
 .goalkeeper-ball {
     position: absolute;
-    z-index: 3;
+    z-index: 2;
     left: 50%;
     top: 22%;
     width: 30px;
@@ -31,10 +38,17 @@ body.goalkeeper-mode .field {
     opacity: 0;
     object-fit: contain;
     transform: translate(-50%, -50%);
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
     user-select: none;
+    -webkit-user-drag: none;
     filter: drop-shadow(0 4px 5px rgba(0,0,0,.28));
     will-change: left, top, width, transform;
+}
+
+.goalkeeper-ball.is-caught {
+    cursor: default;
 }
 
 .goalkeeper-gloves {
@@ -64,11 +78,16 @@ body.goalkeeper-mode .field .overlay {
     cursor: default;
 }
 
+body.goalkeeper-mode .field.is-paused .goalkeeper-ball {
+    pointer-events: none;
+}
+
 @media (max-width: 650px) {
     body.goalkeeper-mode .field {
         height: calc(100dvh - 205px);
         min-height: 380px;
     }
+
 
     .goalkeeper-gloves {
         width: clamp(118px, 34vw, 190px);
