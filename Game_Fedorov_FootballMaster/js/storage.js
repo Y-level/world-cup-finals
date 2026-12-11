@@ -4,12 +4,12 @@
     const PREFIX = "footballMaster.";
     const PLAYERS_KEY = PREFIX + "players";
     const SESSION_KEY = PREFIX + "session";
-    const VALID_MODES = ["penalty", "goalkeeper", "match2v2"];
+    const VALID_MODES = ["penalty", "goalkeeper", "match1v1"];
 
     const MODE_LABELS = {
         penalty: "Пенальти",
         goalkeeper: "Вратарь",
-        match2v2: "Матч 2 на 2"
+        match1v1: "Матч 1 на 1"
     };
 
     const DIFFICULTY_LABELS = {
