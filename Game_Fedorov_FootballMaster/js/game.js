@@ -11,6 +11,20 @@
         }
 
         const mode = session.mode || "penalty";
+        if (mode === "goalkeeper") {
+            const script = document.createElement("script");
+            script.src = "./js/goalkeeper.js";
+            script.onload = function () {
+                if (typeof window.bootGoalkeeperGame === "function") {
+                    window.bootGoalkeeperGame();
+                }
+            };
+            script.onerror = function () {
+                location.replace("./index.html");
+            };
+            document.body.appendChild(script);
+            return;
+        }
         if (mode !== "penalty") {
             location.replace("./index.html");
             return;
