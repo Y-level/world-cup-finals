@@ -11,13 +11,14 @@
         }
 
         const mode = session.mode || "penalty";
-        if (mode === "goalkeeper") {
+        if (mode === "goalkeeper" || mode === "match1v1") {
+            const isMatch = mode === "match1v1";
             const script = document.createElement("script");
-            script.src = "./js/goalkeeper.js";
+            script.src = isMatch ? "./js/match1v1.js" : "./js/goalkeeper.js";
             script.onload = function () {
-                if (typeof window.bootGoalkeeperGame === "function") {
-                    window.bootGoalkeeperGame();
-                }
+                const bootGame = isMatch ? window.bootMatch1v1Game : window.bootGoalkeeperGame;
+                if (typeof bootGame === "function") bootGame();
+                else location.replace("./index.html");
             };
             script.onerror = function () {
                 location.replace("./index.html");

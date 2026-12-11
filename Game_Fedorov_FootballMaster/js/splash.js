@@ -10,6 +10,10 @@
     const difficultyHint = document.getElementById("difficulty-hint");
     const formError = document.getElementById("form-error");
     const modeSelect = document.getElementById("game-mode");
+    const playerNameLabel = document.querySelector('label[for="player-name"]');
+    const player2Field = document.getElementById("player2-field");
+    const player2Input = document.getElementById("player2-name");
+    const player2Error = document.getElementById("player2-error");
 
     const DIFFICULTIES = {
         easy: {
@@ -45,7 +49,30 @@
 
     function updateDifficultyHint() {
         const settings = DIFFICULTIES[difficultySelect.value];
-        difficultyHint.textContent = settings ? settings.hint : "";
+        const isMatch = modeSelect && modeSelect.value === "match1v1";
+        difficultyHint.textContent = isMatch
+            ? "2 игрока на одной клавиатуре · 120 секунд."
+            : settings ? settings.hint : "";
+    }
+
+    function updateModeFields() {
+        const isMatch = modeSelect && modeSelect.value === "match1v1";
+        document.body.classList.toggle("match-mode", Boolean(isMatch));
+        player2Field.hidden = !isMatch;
+        player2Input.required = Boolean(isMatch);
+        playerNameLabel.textContent = isMatch ? "Имя игрока 1" : "Имя игрока";
+        if (!isMatch) {
+            player2Error.hidden = true;
+            player2Input.classList.remove("invalid");
+            player2Input.setAttribute("aria-invalid", "false");
+        }
+        updateDifficultyHint();
+    }
+
+    function showPlayer2Error(show) {
+        player2Input.classList.toggle("invalid", show);
+        player2Input.setAttribute("aria-invalid", show ? "true" : "false");
+        player2Error.hidden = !show;
     }
 
     function hideFormError() {
@@ -64,16 +91,25 @@
             if (modeSelect && previousSession.mode) {
                 modeSelect.value = previousSession.mode;
             }
+            if (typeof previousSession.player2Name === "string") {
+                player2Input.value = previousSession.player2Name;
+            }
         }
     } catch (error) {
         nameInput.value = "";
     }
 
-    updateDifficultyHint();
+    updateModeFields();
     difficultySelect.addEventListener("change", updateDifficultyHint);
+    if (modeSelect) modeSelect.addEventListener("change", updateModeFields);
 
     nameInput.addEventListener("input", function () {
         if (isValidName(nameInput.value)) showNameError(false);
+        hideFormError();
+    });
+
+    player2Input.addEventListener("input", function () {
+        if (isValidName(player2Input.value)) showPlayer2Error(false);
         hideFormError();
     });
 
@@ -86,6 +122,7 @@
         const settings = DIFFICULTIES[difficulty];
         const mode = modeSelect ? modeSelect.value : "penalty";
         const modeLabel = modeSelect ? modeSelect.options[modeSelect.selectedIndex].text : "Пенальти";
+        const player2Name = player2Input.value.trim().replace(/\s+/g, " ");
 
         if (!isValidName(name)) {
             showNameError(true);
@@ -94,6 +131,18 @@
         }
 
         showNameError(false);
+
+        if (mode === "match1v1" && (!isValidName(player2Name) || player2Name.toLocaleLowerCase("ru-RU") === name.toLocaleLowerCase("ru-RU"))) {
+            player2Error.textContent = isValidName(player2Name)
+                ? "У игроков должны быть разные имена"
+                : "Введи имя второго игрока длиной от 2 до 20 символов";
+            showPlayer2Error(true);
+            player2Input.focus();
+            return;
+        }
+
+        player2Error.textContent = "Введи имя второго игрока длиной от 2 до 20 символов";
+        showPlayer2Error(false);
 
         if (!settings) {
             formError.textContent = "Выбери один из доступных уровней сложности";
@@ -109,6 +158,7 @@
 
         const session = {
             name: name,
+            player2Name: mode === "match1v1" ? player2Name : "",
             mode: mode,
             modeLabel: modeLabel,
             difficulty: difficulty,

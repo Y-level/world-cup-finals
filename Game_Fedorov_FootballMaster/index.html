@@ -86,6 +86,24 @@
                 </p>
             </div>
 
+            <div class="field" id="player2-field" hidden>
+                <label for="player2-name">Имя игрока 2</label>
+                <input
+                        id="player2-name"
+                        name="player2Name"
+                        type="text"
+                        maxlength="20"
+                        minlength="2"
+                        autocomplete="nickname"
+                        placeholder="Например, Алексей"
+                        aria-describedby="player2-hint player2-error"
+                >
+                <p id="player2-hint" class="form-hint">От 2 до 20 символов</p>
+                <p id="player2-error" class="form-error" role="alert" hidden>
+                    Введи имя второго игрока длиной от 2 до 20 символов
+                </p>
+            </div>
+
             <div class="field">
                 <label for="difficulty">Уровень сложности</label>
                 <select id="difficulty" name="difficulty">
@@ -126,11 +144,11 @@
             <ol class="rules-list">
                 <li>
                     <strong>Пенальти.</strong>
-                    Подбери силу удара и направь мяч в нужную часть ворот
+                    Подбери силу удара и забей мяч в ворота за ограниченное время
                 </li>
                 <li>
                     <strong>Вратарь.</strong>
-                    Перемещай вратаря и лови мяч, который летит в ворота
+                    Перемещай перчатки вратаря и лови мяч, который летит в ворота
                 </li>
                 <li>
                     <strong>Матч 1 на 1.</strong>
