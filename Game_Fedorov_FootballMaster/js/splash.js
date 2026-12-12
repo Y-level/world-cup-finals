@@ -14,6 +14,7 @@
     const player2Field = document.getElementById("player2-field");
     const player2Input = document.getElementById("player2-name");
     const player2Error = document.getElementById("player2-error");
+    const difficultyField = document.getElementById("difficulty-field");
 
     const DIFFICULTIES = {
         easy: {
@@ -57,8 +58,8 @@
 
     function updateModeFields() {
         const isMatch = modeSelect && modeSelect.value === "match1v1";
-        document.body.classList.toggle("match-mode", Boolean(isMatch));
         player2Field.hidden = !isMatch;
+        if (difficultyField) difficultyField.hidden = Boolean(isMatch);
         player2Input.required = Boolean(isMatch);
         playerNameLabel.textContent = isMatch ? "Имя игрока 1" : "Имя игрока";
         if (!isMatch) {

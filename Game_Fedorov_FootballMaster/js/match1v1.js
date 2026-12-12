@@ -67,15 +67,15 @@
         playerElement.parentElement.firstChild.textContent = "Игроки ";
         playerElement.textContent = playerNames.left + " / " + playerNames.right;
         modeElement.textContent = "Матч 1 на 1";
-        scoreElement.parentElement.firstChild.textContent = "Счёт ";
+        scoreElement.parentElement.firstChild.textContent = "Счет ";
         scoreElement.setAttribute("aria-live", "polite");
         roundElement.textContent = "1 НА 1";
         if (taskCaption) taskCaption.firstChild.textContent = "МАТЧ ";
         if (goalText) goalText.textContent = "Забейте мяч в ворота соперника.";
-        if (hint) hint.textContent = "Игрок 1: A / D — наклон, W — прыжок в сторону наклона, F — поднять ногу / ударить. Игрок 2: ← / → — наклон, ↑ — прыжок в сторону наклона, Enter — поднять ногу / ударить.";
+        if (hint) hint.textContent = "Игрок 1: A / D - наклон, W - прыжок, F - удар. Игрок 2: ← / → - наклон, ↑ - прыжок, удар";
         if (finishButton) finishButton.textContent = "Завершить матч";
-        if (finishGameButton) finishGameButton.textContent = "На старт";
-        if (restartButton) restartButton.textContent = "Сыграть ещё раз";
+        if (finishGameButton) finishGameButton.textContent = "Выйти";
+        if (restartButton) restartButton.textContent = "Начать заново";
 
         function createImage(className, src, alt) {
             const image = document.createElement("img");
@@ -189,6 +189,20 @@
             return clamp(width * AIR_SPEED_RATIO, AIR_SPEED_MIN, AIR_SPEED_MAX);
         }
 
+        function playerHitbox(player) {
+            const playerWidth = player.element.offsetWidth || width * 0.12;
+            const playerHeight = player.element.offsetHeight || height * 0.25;
+            const elementBottom = height * 0.86 - player.jump;
+            const elementTop = elementBottom - playerHeight;
+            const insetX = playerWidth * 0.22;
+            return {
+                left: player.x - playerWidth / 2 + insetX,
+                right: player.x + playerWidth / 2 - insetX,
+                top: elementTop + playerHeight * 0.07,
+                bottom: elementBottom + playerHeight * 0.07
+            };
+        }
+
         function measureGoalBoxes() {
             if (!width || !height || !leftGoal || !rightGoal) return null;
             const key = width + "x" + height + "_" + (leftGoal.complete ? 1 : 0) + (rightGoal.complete ? 1 : 0);
@@ -296,7 +310,6 @@
             if (!debugEnabled || !debugEls) return;
             const goals = measureGoalBoxes();
             const radius = ballRadius();
-            const fieldRect = field.getBoundingClientRect();
 
             function setRect(el, box) {
                 el.style.display = "block";
@@ -360,15 +373,12 @@
 
             [["leftPlayerBox", players.left], ["rightPlayerBox", players.right]].forEach(function (pair) {
                 const el = debugEls[pair[0]];
-                const p = pair[1];
-                const rect = p.element.getBoundingClientRect();
-                if (!rect.width || !rect.height) { el.style.display = "none"; return; }
-                const insetX = rect.width * 0.22;
+                const hb = playerHitbox(pair[1]);
                 el.style.display = "block";
-                el.style.left = (rect.left - fieldRect.left + insetX) + "px";
-                el.style.top = (rect.top - fieldRect.top + rect.height * 0.07) + "px";
-                el.style.width = Math.max(0, rect.width - insetX * 2) + "px";
-                el.style.height = Math.max(0, rect.height * 0.93) + "px";
+                el.style.left = hb.left + "px";
+                el.style.top = hb.top + "px";
+                el.style.width = Math.max(0, hb.right - hb.left) + "px";
+                el.style.height = Math.max(0, hb.bottom - hb.top) + "px";
             });
 
             const br = debugEls.ballRadius;
@@ -756,18 +766,12 @@
         }
 
         function resolveBallPlayerCollision(radius, now) {
-            const fieldRect = field.getBoundingClientRect();
             [players.left, players.right].forEach(function (player) {
                 if (player.side === ballState.lastKicker && now < ballState.ignoreKickerUntil) return;
 
-                const rect = player.element.getBoundingClientRect();
-                const insetX = rect.width * 0.22;
-                const hitLeft = rect.left - fieldRect.left + insetX;
-                const hitRight = rect.right - fieldRect.left - insetX;
-                const hitTop = rect.top - fieldRect.top + rect.height * 0.07;
-                const hitBottom = rect.bottom - fieldRect.top + rect.height * 0.07;
-                const closestX = clamp(ballState.x, hitLeft, hitRight);
-                const closestY = clamp(ballState.y, hitTop, hitBottom);
+                const hb = playerHitbox(player);
+                const closestX = clamp(ballState.x, hb.left, hb.right);
+                const closestY = clamp(ballState.y, hb.top, hb.bottom);
                 const dx = ballState.x - closestX;
                 const dy = ballState.y - closestY;
                 const distanceSquared = dx * dx + dy * dy;
@@ -785,11 +789,11 @@
                 }
 
                 if (Math.abs(normalY) > Math.abs(normalX)) {
-                    ballState.y = normalY < 0 ? hitTop - radius - 1 : hitBottom + radius + 1;
+                    ballState.y = normalY < 0 ? hb.top - radius - 1 : hb.bottom + radius + 1;
                     ballState.vy = normalY * Math.max(Math.abs(ballState.vy) * 0.6, height * 0.2);
                     ballState.vx += (ballState.x - player.x) * 1.1;
                 } else {
-                    ballState.x = normalX < 0 ? hitLeft - radius - 1 : hitRight + radius + 1;
+                    ballState.x = normalX < 0 ? hb.left - radius - 1 : hb.right + radius + 1;
                     const reboundSpeed = Math.max(Math.abs(ballState.vx) * 0.68, clamp(width * 0.34, 160, 340));
                     ballState.vx = normalX * reboundSpeed;
                     ballState.vy = Math.min(ballState.vy, -height * 0.16);
@@ -906,7 +910,7 @@
             $("continueBtn").hidden = true;
             restartButton.hidden = false;
             const summary = scores.left + " : " + scores.right;
-            let title = "Матч завершён";
+            let title = "Матч завершен";
             let outcome;
             if (scores.left > scores.right) outcome = "Победил " + playerNames.left + "!";
             else if (scores.right > scores.left) outcome = "Победил " + playerNames.right + "!";
@@ -914,7 +918,7 @@
             if (timeUp) title = "Время вышло";
             $("resultTitle").textContent = title;
             const saved = saveMatchResults();
-            $("resultText").textContent = outcome + " Итоговый счёт: " + summary + "." + (saved ? " Результат сохранён." : " Не удалось сохранить результат в рейтинге.");
+            $("resultText").textContent = outcome + " Итоговый счет: " + summary + "." + (saved ? " Результат сохранен." : " Не удалось сохранить результат");
             finishGameButton.disabled = false;
             pauseButton.disabled = true;
             finishButton.disabled = true;
