@@ -1,18 +1,5 @@
-* {
-    box-sizing: border-box;
-}
-
-html,
-body {
-    margin: 0;
-    min-height: 100%;
-    font-family: Arial, Helvetica, sans-serif;
-    color: #243746;
-}
-
 body.penalty-page {
-    min-height: 100vh;
-    background: #e8edf2;
+    color: #243746;
     overflow: hidden;
 }
 
@@ -180,7 +167,6 @@ body.penalty-page {
     filter: drop-shadow(0 8px 6px #17354835);
 }
 
-
 .keeper {
     position: absolute;
     z-index: 4;
@@ -285,10 +271,6 @@ body.penalty-page {
     padding: 18px;
 }
 
-.overlay[hidden] {
-    display: none;
-}
-
 .dialog {
     width: min(360px, 100%);
     padding: 24px;
@@ -359,7 +341,6 @@ body.penalty-page {
 .shot-result.is-miss {
     color: #eadfda;
 }
-
 
 @media (max-width: 650px) {
     .hud {

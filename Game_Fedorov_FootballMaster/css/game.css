@@ -53,6 +53,51 @@ select {
     display: none !important;
 }
 
+#page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8edf2;
+    transition: opacity 0.35s ease;
+}
+
+#page-loader.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.page-loader__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.page-loader__spinner {
+    width: 54px;
+    height: 54px;
+    border: 4px solid #cbd5df;
+    border-top-color: #3498db;
+    border-radius: 50%;
+    animation: page-loader-spin 0.8s linear infinite;
+}
+
+.page-loader__text {
+    margin: 0;
+    color: #405a6b;
+    font: 600 14px/1.4 Arial, sans-serif;
+    letter-spacing: 0.04em;
+}
+
+@keyframes page-loader-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .game-shell {
     display: flex;
     flex-direction: column;
@@ -232,6 +277,7 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.9fr);
     align-items: start;
     gap: 1.25rem;
+    min-width: 0;
     padding: clamp(1.25rem, 4vw, 2.25rem);
     animation: content-appear 700ms 220ms ease-out both;
 }
@@ -276,20 +322,20 @@ select {
     gap: 1rem;
 }
 
-.field {
+.splash-form .field {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
 }
 
-.field label {
+.splash-form .field label {
     color: var(--color-darker);
     font-size: 0.94rem;
     font-weight: 700;
 }
 
-.field input,
-.field select {
+.splash-form .field input,
+.splash-form .field select {
     width: 100%;
     min-height: 2.85rem;
     padding: 0.65rem 0.8rem;
@@ -301,13 +347,13 @@ select {
     transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.field input:focus,
-.field select:focus {
+.splash-form .field input:focus,
+.splash-form .field select:focus {
     border-color: var(--color-blue);
     box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.18);
 }
 
-.field input.invalid {
+.splash-form .field input.invalid {
     border-color: #c0392b;
     box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.1);
 }
@@ -426,91 +472,6 @@ a:focus-visible {
     font-size: 0.82rem;
 }
 
-#game-header {
-    display: flex;
-    min-height: 4.5rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.75rem 1.25rem;
-    color: #fff;
-    background: var(--color-dark);
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-}
-
-.game-logo {
-    display: inline-flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.7rem;
-    color: #fff;
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-}
-
-.logo-ball {
-    display: block;
-    width: 2.65rem;
-    height: 2.65rem;
-    flex: 0 0 auto;
-    object-fit: contain;
-    filter: drop-shadow(0 0.2rem 0.35rem rgba(0, 0, 0, 0.28));
-}
-
-#game-content {
-    flex: 1;
-    min-width: 0;
-    padding: 1.5rem 1rem;
-}
-
-.game-stage-card,
-.rating-card {
-    display: flex;
-    min-height: 19rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
-    padding: clamp(1.4rem, 5vw, 2.5rem);
-    border: 1px solid var(--color-border);
-    border-radius: 1rem;
-    background: linear-gradient(135deg, #f7fafc 0%, #edf4f8 100%);
-}
-
-.game-stage-copy,
-.rating-copy {
-    max-width: 36rem;
-}
-
-.game-stage-card h1,
-.rating-card h1 {
-    margin: 0;
-    color: var(--color-darker);
-    font-size: clamp(1.7rem, 4vw, 2.5rem);
-    line-height: 1.1;
-}
-
-.game-stage-card p,
-.rating-card p {
-    color: var(--color-muted);
-}
-
-.game-stage-ball {
-    display: block;
-    width: clamp(8rem, 24vw, 15rem);
-    height: auto;
-    flex: 0 0 auto;
-    filter: drop-shadow(0 1rem 1rem rgba(30, 47, 64, 0.2));
-    animation: ball-float 3.2s ease-in-out infinite;
-}
-
 #game-footer {
     display: flex;
     min-height: 1rem;
@@ -598,11 +559,6 @@ a:focus-visible {
         max-width: 32rem;
     }
 
-    .game-stage-card,
-    .rating-card {
-        min-height: 16rem;
-    }
-
     .page-splash .rules-list {
         gap: 0.4rem;
         font-size: 0.82rem;
@@ -637,22 +593,6 @@ a:focus-visible {
         width: 100%;
     }
 
-    #game-header {
-        padding: 0.65rem 0.9rem;
-        flex-wrap: wrap;
-    }
-
-    .header-actions {
-        gap: 0.35rem;
-    }
-
-    .header-actions .btn {
-        width: auto;
-        min-height: 2.45rem;
-        padding: 0.5rem 0.65rem;
-        font-size: 0.78rem;
-    }
-
     .site-return {
         min-height: 2.35rem;
         padding: 0.45rem 0.65rem;
@@ -661,29 +601,6 @@ a:focus-visible {
 
     .splash-topbar {
         align-items: flex-start;
-    }
-
-    .game-logo {
-        gap: 0.5rem;
-        font-size: 0.82rem;
-        letter-spacing: 0.04em;
-    }
-
-    .logo-ball {
-        width: 2.25rem;
-        height: 2.25rem;
-    }
-
-    .game-stage-card,
-    .rating-card {
-        flex-direction: column-reverse;
-        align-items: flex-start;
-        gap: 0.75rem;
-    }
-
-    .game-stage-ball {
-        width: 7rem;
-        align-self: center;
     }
 }
 
@@ -695,6 +612,10 @@ a:focus-visible {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+
+    #page-loader {
+        transition: none;
     }
 }
 
@@ -738,18 +659,21 @@ body.page-splash {
     padding: clamp(0.75rem, 2vh, 1.75rem);
 }
 
-.page-splash .splash-form,
-.page-splash .rules {
+.page-splash .splash-form {
     padding: clamp(0.75rem, 1.6vh, 1.15rem);
     gap: clamp(0.45rem, 1.1vh, 0.85rem);
 }
 
-.page-splash .field {
+.page-splash .rules {
+    padding: clamp(0.75rem, 1.6vh, 1.15rem);
+}
+
+.page-splash .splash-form .field {
     gap: 0.3rem;
 }
 
-.page-splash .field input,
-.page-splash .field select {
+.page-splash .splash-form .field input,
+.page-splash .splash-form .field select {
     min-height: clamp(2.1rem, 4.2vh, 2.85rem);
     padding: 0.75rem 0.75rem;
 }

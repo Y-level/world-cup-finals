@@ -1,7 +1,4 @@
 body.goalkeeper-mode .field {
-    position: relative;
-    overflow: hidden;
-    touch-action: none;
     background-image: url("../assets/background.png");
     background-size: 100% 100%;
     background-position: center;
@@ -73,7 +70,6 @@ body.goalkeeper-mode .shot-result {
 }
 
 body.goalkeeper-mode .field .overlay {
-    z-index: 20;
     cursor: default;
 }
 
@@ -82,12 +78,6 @@ body.goalkeeper-mode .field.is-paused .goalkeeper-ball {
 }
 
 @media (max-width: 650px) {
-    body.goalkeeper-mode .field {
-        height: calc(100dvh - 205px);
-        min-height: 380px;
-    }
-
-
     .goalkeeper-gloves {
         width: clamp(118px, 34vw, 190px);
     }

@@ -124,14 +124,6 @@ body.match1v1-mode .ball {
     will-change: left, top, transform;
 }
 
-body.match1v1-mode .taskbar small {
-    color: #5283a2;
-}
-
-body.match1v1-mode .stats span[hidden] {
-    display: none;
-}
-
 body.match1v1-mode .taskbar strong {
     display: block;
     max-width: 70ch;
@@ -151,11 +143,6 @@ body.match1v1-mode .hint {
 }
 
 @media (max-width: 650px) {
-    body.match1v1-mode .field {
-        height: calc(100dvh - 205px);
-        min-height: 380px;
-    }
-
     .match-goal {
         width: clamp(95px, 21vw, 145px);
         height: clamp(140px, 31vw, 200px);
@@ -176,14 +163,6 @@ body.match1v1-mode .hint {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .match-player__leg {
-        transition-duration: 1ms;
-    }
-
-    .match-player {
-        transition-duration: 1ms;
-    }
-
     .match-player.is-moving .match-player__body {
         animation: none;
     }
