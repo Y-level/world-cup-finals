@@ -13,8 +13,20 @@
 
         const playerNames = {
             left: String(session.name || "Игрок 1"),
-            right: String(session.player2Name || "Игрок 2")
+            right: String(
+                session.player2Name ||
+                session.player2 ||
+                session.opponentName ||
+                session.opponent ||
+                session.guestName ||
+                "Игрок 2"
+            )
         };
+
+        session.mode = "match1v1";
+        session.modeLabel = "Матч 1 на 1";
+        session.player2Name = playerNames.right;
+
         const MATCH_SECONDS = 120;
         const GRAVITY_FACTOR = 3.1;
         const BALL_FRICTION = 1.85;
@@ -178,12 +190,12 @@
             const playerHeight = player.element.offsetHeight || height * 0.25;
             const elementBottom = height * 0.86 - player.jump;
             const elementTop = elementBottom - playerHeight;
-            const insetX = playerWidth * 0.22;
+            const insetX = playerWidth * 0.34;
             return {
                 left: player.x - playerWidth / 2 + insetX,
                 right: player.x + playerWidth / 2 - insetX,
-                top: elementTop + playerHeight * 0.07,
-                bottom: elementBottom + playerHeight * 0.07
+                top: elementTop + playerHeight * 0.14,
+                bottom: elementBottom - playerHeight * 0.06
             };
         }
 
@@ -357,8 +369,8 @@
 
             const footX = player.x + (player.side === "left" ? 1 : -1) * width * 0.025;
             const footY = fieldFloor() - player.jump - height * 0.035;
-            const reachX = Math.max(80, width * 0.105);
-            const reachY = height * 0.22;
+            const reachX = Math.max(46, width * 0.06);
+            const reachY = height * 0.12;
             const ballIsReachable = Math.abs(ballState.x - footX) <= reachX && Math.abs(ballState.y - footY) <= reachY;
             if (!ballIsReachable) {
                 feedback.textContent = playerNames[player.side] + " поднимает ногу.";
@@ -691,13 +703,82 @@
             if (Math.abs(ballState.vy) < 5 && ballState.y >= floor - 1) ballState.vy = 0;
         }
 
+        function buildMatchRecord() {
+            const left = scores.left;
+            const right = scores.right;
+            const winnerSide = left > right ? "left" : right > left ? "right" : "draw";
+            return {
+                name: playerNames.left,
+                player2Name: playerNames.right,
+                opponentName: playerNames.right,
+                mode: "match1v1",
+                modeLabel: "Матч 1 на 1",
+                score: left + right,
+                matchScore: { left: left, right: right },
+                leftScore: left,
+                rightScore: right,
+                winner: winnerSide,
+                winnerName: winnerSide === "draw" ? "" : playerNames[winnerSide],
+                difficulty: session.difficulty || "normal",
+                difficultyLabel: session.difficultyLabel || "Обычный",
+                completedLevels: 0,
+                completedAt: new Date().toISOString()
+            };
+        }
+
+        function persistMatchRecord(record) {
+            const storage = window.GameStorage;
+            if (!storage || typeof storage.getPlayers !== "function" || typeof storage.savePlayers !== "function") return;
+
+            let players = [];
+            try {
+                players = storage.getPlayers() || [];
+            } catch (error) {
+                players = [];
+            }
+
+            const savedAt = Date.parse(record.completedAt);
+            const duplicate = players.some(function (item) {
+                if (!item || item.mode !== "match1v1") return false;
+                if (String(item.name || "") !== record.name) return false;
+                const itemRight = String(item.player2Name || item.opponentName || "");
+                if (itemRight !== record.player2Name) return false;
+                const itemScore = item.matchScore || {};
+                if (Number(itemScore.left) !== record.matchScore.left) return false;
+                if (Number(itemScore.right) !== record.matchScore.right) return false;
+                const itemTime = Date.parse(item.completedAt || 0);
+                return !Number.isFinite(itemTime) || Math.abs(itemTime - savedAt) < 15000;
+            });
+
+            if (duplicate) return;
+
+            players.push(record);
+            try {
+                storage.savePlayers(players);
+            } catch (error) {
+            }
+        }
+
         function saveMatchResults() {
             if (savingResult) return true;
             savingResult = true;
+
+            const record = buildMatchRecord();
+
             session.status = "finished";
-            session.matchScore = { left: scores.left, right: scores.right };
-            session.score = scores.left + scores.right;
-            return Boolean(window.GameStorage.saveSession(session));
+            session.mode = record.mode;
+            session.modeLabel = record.modeLabel;
+            session.player2Name = record.player2Name;
+            session.matchScore = record.matchScore;
+            session.score = record.score;
+            session.winner = record.winner;
+            session.winnerName = record.winnerName;
+            session.completedAt = record.completedAt;
+            session.completedLevels = record.completedLevels;
+
+            const saved = Boolean(window.GameStorage.saveSession(session));
+            if (saved) persistMatchRecord(record);
+            return saved;
         }
 
         function finishMatch(timeUp) {
@@ -761,8 +842,13 @@
         function restartSamePlayers() {
             Object.assign(session, {
                 status: "in-progress",
+                mode: "match1v1",
+                modeLabel: "Матч 1 на 1",
                 score: 0,
                 matchScore: { left: 0, right: 0 },
+                winner: "",
+                winnerName: "",
+                completedAt: null,
                 player2Name: playerNames.right,
                 currentRound: 1,
                 history: [],

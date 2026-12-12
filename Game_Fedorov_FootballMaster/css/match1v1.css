@@ -22,8 +22,8 @@ body.match1v1-mode .power-wrap {
     position: absolute;
     z-index: 2;
     bottom: 13%;
-    width: clamp(120px, 17vw, 225px);
-    height: clamp(160px, 30vw, 285px);
+    width: clamp(140px, 20vw, 260px);
+    height: clamp(185px, 34vw, 330px);
     object-fit: contain;
     object-position: center bottom;
     pointer-events: none;
@@ -146,8 +146,8 @@ body.match1v1-mode .hint {
 
 @media (max-width: 650px) {
     .match-goal {
-        width: clamp(95px, 21vw, 145px);
-        height: clamp(140px, 31vw, 200px);
+        width: clamp(110px, 24vw, 170px);
+        height: clamp(160px, 35vw, 230px);
     }
 
     .match-player {

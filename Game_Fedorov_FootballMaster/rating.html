@@ -65,6 +65,15 @@
             color: #405a6b;
         }
 
+        .rating td.rating-winner {
+            font-weight: 700;
+            color: #1e7a3c;
+        }
+
+        .rating tr.is-draw td.rating-winner {
+            color: #6b7a83;
+        }
+
         .rating .empty {
             padding: 28px;
             text-align: center;
@@ -150,10 +159,36 @@
 <script>
     (function () {
         const storage = window.GameStorage;
-        const RATING_MODES = ["penalty", "goalkeeper"];
+        const MATCH_MODE = "match1v1";
+        const RATING_MODES = ["penalty", "goalkeeper", MATCH_MODE];
 
         function isRatingRecord(record) {
-            return record && RATING_MODES.includes(record.mode);
+            return Boolean(record) && RATING_MODES.indexOf(record.mode) !== -1;
+        }
+
+        function matchScoreOf(record) {
+            const matchScore = (record && record.matchScore) || {};
+            const left = Number(matchScore.left != null ? matchScore.left : record && record.leftScore) || 0;
+            const right = Number(matchScore.right != null ? matchScore.right : record && record.rightScore) || 0;
+            return { left: left, right: right };
+        }
+
+        function leftPlayerName(record) {
+            return (record && record.name) || "Игрок 1";
+        }
+
+        function rightPlayerName(record) {
+            return (record && (record.player2Name || record.opponentName)) || "Игрок 2";
+        }
+
+        function winnerOf(record) {
+            const score = matchScoreOf(record);
+            if (score.left === score.right) {
+                return { side: "draw", name: "Ничья" };
+            }
+            return score.left > score.right
+                ? { side: "left", name: leftPlayerName(record) }
+                : { side: "right", name: rightPlayerName(record) };
         }
 
         const allPlayers = storage.getPlayers();
@@ -162,9 +197,21 @@
             return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
         })[0];
 
-        document.getElementById("last-result").textContent = last
-            ? "Последний сохраненный результат: " + last.name + " - " + last.score + " очков, пройдено уровней: " + (last.completedLevels || 0) + "."
-            : "Пока нет завершенных игр. Сыграй первый матч!";
+        const lastResultElement = document.getElementById("last-result");
+
+        if (last && last.mode === MATCH_MODE) {
+            const score = matchScoreOf(last);
+            const winner = winnerOf(last);
+            const outcome = winner.side === "draw" ? "Ничья." : "Победил " + winner.name + ".";
+            lastResultElement.textContent =
+                "Последний сохраненный матч 1 на 1: " +
+                leftPlayerName(last) + " " + score.left + " : " + score.right + " " + rightPlayerName(last) +
+                ". " + outcome;
+        } else {
+            lastResultElement.textContent = last
+                ? "Последний сохраненный результат: " + last.name + " - " + last.score + " очков, пройдено уровней: " + (last.completedLevels || 0) + "."
+                : "Пока нет завершенных игр. Сыграй первый матч!";
+        }
 
         const filter = document.getElementById("mode-filter");
         const wrap = document.getElementById("table-wrap");
@@ -178,25 +225,84 @@
 
         addOption("penalty", storage.getModeLabel("penalty"));
         addOption("goalkeeper", storage.getModeLabel("goalkeeper"));
+
+        const matchLabel = (typeof storage.getModeLabel === "function" && storage.getModeLabel(MATCH_MODE)) || "Матч 1 на 1";
+        addOption(MATCH_MODE, matchLabel === MATCH_MODE ? "Матч 1 на 1" : matchLabel);
+
         filter.value = "penalty";
 
-        function render() {
-            const mode = filter.value;
-            const list = storage.getLeaderboard(mode);
+        function getMatchRecords() {
+            try {
+                return (storage.getPlayers() || []).filter(function (record) {
+                    return record && record.mode === MATCH_MODE;
+                });
+            } catch (error) {
+                return [];
+            }
+        }
 
+        function sortByDate(list) {
             list.sort(function (a, b) {
-                const scoreDifference = (Number(b.score) || 0) - (Number(a.score) || 0);
-                if (scoreDifference) return scoreDifference;
-
-                const levelDifference = (Number(b.completedLevels) || 0) - (Number(a.completedLevels) || 0);
-                if (levelDifference) return levelDifference;
-
-                const nameDifference = String(a.name || "").localeCompare(String(b.name || ""), "ru");
-                if (nameDifference) return nameDifference;
-
                 return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
             });
+            return list;
+        }
 
+        function renderMatchTable(list) {
+            wrap.innerHTML = "";
+
+            if (!list.length) {
+                wrap.innerHTML = '<div class="empty">Пока нет сыгранных матчей 1 на 1</div>';
+                return;
+            }
+
+            const table = document.createElement("table");
+            table.innerHTML =
+                "<thead><tr>" +
+                "<th>#</th>" +
+                "<th>Игрок 1</th>" +
+                "<th>Игрок 2</th>" +
+                "<th>Счет</th>" +
+                "<th>Победитель</th>" +
+                "<th>Дата</th>" +
+                "</tr></thead>";
+
+            const body = document.createElement("tbody");
+
+            list.forEach(function (record, index) {
+                const score = matchScoreOf(record);
+                const winner = winnerOf(record);
+                const row = document.createElement("tr");
+                if (winner.side === "draw") row.classList.add("is-draw");
+
+                [
+                    index + 1,
+                    leftPlayerName(record),
+                    rightPlayerName(record),
+                    score.left + " : " + score.right
+                ].forEach(function (value) {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                const winnerCell = document.createElement("td");
+                winnerCell.className = "rating-winner";
+                winnerCell.textContent = winner.name;
+                row.appendChild(winnerCell);
+
+                const dateCell = document.createElement("td");
+                dateCell.textContent = storage.formatDate(record.completedAt);
+                row.appendChild(dateCell);
+
+                body.appendChild(row);
+            });
+
+            table.appendChild(body);
+            wrap.appendChild(table);
+        }
+
+        function renderClassicTable(list) {
             wrap.innerHTML = "";
 
             if (!list.length) {
@@ -218,21 +324,21 @@
 
             const body = document.createElement("tbody");
 
-            list.forEach(function (r, i) {
+            list.forEach(function (record, index) {
                 const tr = document.createElement("tr");
                 const cells = [
-                    i + 1,
-                    r.name,
-                    r.score,
-                    r.modeLabel || storage.getModeLabel(r.mode) || r.mode,
-                    r.difficultyLabel || storage.getDifficultyLabel(r.difficulty) || r.difficulty,
-                    r.completedLevels || 0,
-                    storage.formatDate(r.completedAt)
+                    index + 1,
+                    record.name,
+                    record.score,
+                    record.modeLabel || storage.getModeLabel(record.mode) || record.mode,
+                    record.difficultyLabel || storage.getDifficultyLabel(record.difficulty) || record.difficulty,
+                    record.completedLevels || 0,
+                    storage.formatDate(record.completedAt)
                 ];
 
-                cells.forEach(function (v) {
+                cells.forEach(function (value) {
                     const td = document.createElement("td");
-                    td.textContent = v;
+                    td.textContent = value;
                     tr.appendChild(td);
                 });
 
@@ -241,6 +347,31 @@
 
             table.appendChild(body);
             wrap.appendChild(table);
+        }
+
+        function render() {
+            const mode = filter.value;
+
+            if (mode === MATCH_MODE) {
+                renderMatchTable(sortByDate(getMatchRecords()));
+                return;
+            }
+
+            const list = (storage.getLeaderboard(mode) || []).slice();
+            list.sort(function (a, b) {
+                const scoreDifference = (Number(b.score) || 0) - (Number(a.score) || 0);
+                if (scoreDifference) return scoreDifference;
+
+                const levelDifference = (Number(b.completedLevels) || 0) - (Number(a.completedLevels) || 0);
+                if (levelDifference) return levelDifference;
+
+                const nameDifference = String(a.name || "").localeCompare(String(b.name || ""), "ru");
+                if (nameDifference) return nameDifference;
+
+                return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
+            });
+
+            renderClassicTable(list);
         }
 
         filter.addEventListener("change", render);
