@@ -2,11 +2,12 @@
     "use strict";
 
     function boot() {
+        const { requireSession, redirectToStart, clamp, setText, makeFinishGame, restartSamePlayer } = window.GameCore;
         const $ = (id) => document.getElementById(id);
-        const session = window.GameStorage?.getSession();
+        const session = requireSession();
 
-        if (!session || !session.name) {
-            location.replace("./index.html");
+        if (!session) {
+            redirectToStart();
             return;
         }
 
@@ -18,16 +19,16 @@
             script.onload = function () {
                 const bootGame = isMatch ? window.bootMatch1v1Game : window.bootGoalkeeperGame;
                 if (typeof bootGame === "function") bootGame();
-                else location.replace("./index.html");
+                else redirectToStart();
             };
             script.onerror = function () {
-                location.replace("./index.html");
+                redirectToStart();
             };
             document.body.appendChild(script);
             return;
         }
         if (mode !== "penalty") {
-            location.replace("./index.html");
+            redirectToStart();
             return;
         }
 
@@ -61,7 +62,6 @@
         let levelTime = 0;
         let paused = false;
         let finished = false;
-        let savingResult = false;
         let phase = "ready";
         let drag = null;
         let animationId = 0;
@@ -73,9 +73,6 @@
         let keeperX = 500;
         let keeperVelocity = 0;
         let keeperDirection = Math.random() < 0.5 ? -1 : 1;
-        let keeperTargetX = null;
-        let keeperReactionAt = 0;
-        let keeperDiving = false;
         let completedLevels = Array.isArray(session.completedLevels) ? session.completedLevels : [];
         if (!Array.isArray(session.history)) session.history = [];
 
@@ -89,10 +86,8 @@
         path.style.strokeLinejoin = "round";
 
         function cfg() { return LEVELS[level - 1]; }
-        function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
         function rand(min, max) { return min + Math.random() * (max - min); }
         function dist(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
-        function setText(id, value) { $(id).textContent = value; }
         function goalBounds() {
             return { left: 500 - cfg().goalHalf, right: 500 + cfg().goalHalf, top: 55, bottom: 235 };
         }
@@ -157,8 +152,6 @@
             keeperX = rand(430, 570);
             keeperDirection = Math.random() < 0.5 ? -1 : 1;
             keeperVelocity = 0;
-            keeperTargetX = null;
-            keeperDiving = false;
             keeperRender();
         }
 
@@ -169,8 +162,6 @@
             setPath([]);
             clearPower();
             resetBall();
-            keeperTargetX = null;
-            keeperDiving = false;
             const result = $("shotResult");
             if (result) result.className = "shot-result";
         }
@@ -316,7 +307,6 @@
                 stallRemaining: 0,
                 collisionChecked: false
             };
-            keeperDiving = false;
             setText("feedback", "Удар!");
             updateHud();
         }
@@ -331,7 +321,7 @@
             return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
         }
 
-        function keeperStep(dt, elapsed = 0, ballPoint = null) {
+        function keeperStep(dt, ballPoint = null) {
             const bounds = goalBounds();
             const minX = bounds.left + 50;
             const maxX = bounds.right - 50;
@@ -547,48 +537,18 @@
             updateHud();
         }
 
-        function finishGame() {
-            if (savingResult) return;
-            savingResult = true;
-            const button = $("finishGameBtn");
-            if (button) button.disabled = true;
-            const result = {
-                name: session.name,
-                mode,
-                modeLabel: session.modeLabel || "Пенальти",
-                score,
-                difficulty,
-                difficultyLabel: session.difficultyLabel || difficulty,
-                completedLevels: completedLevels.length,
-                completedAt: new Date().toISOString()
-            };
-            try {
-                window.GameStorage.addResult(result);
-                session.status = "finished";
-                window.GameStorage.saveSession(session);
-                location.href = "./index.html";
-            } catch (_) {
-                savingResult = false;
-                if (button) button.disabled = false;
-                setText("resultText", "Не удалось сохранить результат. Проверь доступ к сохранению данных сайта.");
-            }
-        }
-
-        function restartSamePlayer() {
-            Object.assign(session, {
-                level: 1, score: 0, currentRound: 1,
-                completedLevels: [], history: []
-            });
-            if (!window.GameStorage.saveSession(session)) {
-                setText("resultText", "Не удалось начать новую игру. Проверь доступ к сохранению данных сайта.");
-                return;
-            }
-            location.href = "./game.html";
-        }
+        const finishGame = makeFinishGame({
+            session,
+            mode: "penalty",
+            modeLabel: "Пенальти",
+            getScore: () => score,
+            getDifficulty: () => difficulty,
+            getCompletedLevels: () => completedLevels.length
+        });
 
         $("pauseBtn").addEventListener("click", () => paused ? resume() : pause());
         $("resumeBtn").addEventListener("click", resume);
-        $("restartBtn").addEventListener("click", restartSamePlayer);
+        $("restartBtn").addEventListener("click", () => restartSamePlayer(session));
         $("finishGameBtn").addEventListener("click", finishGame);
         $("finishBtn").addEventListener("click", () => finishLevel(false));
         field.addEventListener("pointerdown", startAim);
@@ -617,7 +577,7 @@
                     flight.elapsed += frameMs;
                     const progress = clamp(flight.elapsed / flight.duration, 0, 1);
                     const ballPoint = pointOnFlight(progress);
-                    keeperStep(dt, flight.elapsed, ballPoint);
+                    keeperStep(dt, ballPoint);
                     if (!flight.collisionChecked && ballPoint.y <= 235 && Math.abs(ballPoint.x - keeperX) < 58 && Math.abs(ballPoint.y - 165) < 58) {
                         flight.collisionChecked = true;
                         flight.stallRemaining = 145;
@@ -630,7 +590,7 @@
                     }
                 }
             } else if (phase === "ready" || phase === "aim") {
-                keeperStep(dt, 0);
+                keeperStep(dt);
                 keeperRender();
             }
             lastFrame = now;

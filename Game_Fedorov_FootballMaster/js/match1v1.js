@@ -2,11 +2,12 @@
     "use strict";
 
     window.bootMatch1v1Game = function () {
+        const { requireSession, redirectToStart, clamp } = window.GameCore;
         const $ = function (id) { return document.getElementById(id); };
-        const session = window.GameStorage && window.GameStorage.getSession();
+        const session = requireSession();
 
-        if (!session || !session.name) {
-            location.replace("./index.html");
+        if (!session) {
+            redirectToStart();
             return;
         }
 
@@ -52,7 +53,6 @@
         const taskCaption = fieldShell.querySelector(".taskbar small");
         const levelElement = $("level");
         const goalsElement = $("goals");
-        const missesElement = $("misses");
 
         document.body.classList.add("match1v1-mode");
 
@@ -62,7 +62,6 @@
 
         if (levelElement && levelElement.parentElement) levelElement.parentElement.hidden = true;
         if (goalsElement && goalsElement.parentElement) goalsElement.parentElement.hidden = true;
-        if (missesElement && missesElement.parentElement) missesElement.parentElement.hidden = true;
 
         playerElement.parentElement.firstChild.textContent = "Игроки ";
         playerElement.textContent = playerNames.left + " / " + playerNames.right;
@@ -117,14 +116,10 @@
                 jump: 0,
                 jumpVelocity: 0,
                 jumpVX: 0,
-                jumpStartX: 0,
                 jumpLean: 0,
-                jumpElapsed: 0,
-                jumpDuration: 0,
                 lean: 0,
                 cooldown: 0,
                 kickUntil: 0,
-                moving: false,
                 previousX: 0
             },
             right: {
@@ -135,14 +130,10 @@
                 jump: 0,
                 jumpVelocity: 0,
                 jumpVX: 0,
-                jumpStartX: 0,
                 jumpLean: 0,
-                jumpElapsed: 0,
-                jumpDuration: 0,
                 lean: 0,
                 cooldown: 0,
                 kickUntil: 0,
-                moving: false,
                 previousX: 0
             }
         };
@@ -169,10 +160,6 @@
         let lastGoalLabelTimer = 0;
         let goalBoxesCache = null;
         let goalBoxesCacheKey = "";
-
-        function clamp(value, min, max) {
-            return Math.max(min, Math.min(max, value));
-        }
 
         function fieldFloor() {
             return height * 0.815;
@@ -296,16 +283,11 @@
             players.right.jumpVelocity = 0;
             [players.left, players.right].forEach(function (player) {
                 player.jumpVX = 0;
-                player.jumpStartX = player.x;
                 player.jumpLean = 0;
-                player.jumpElapsed = 0;
-                player.jumpDuration = 0;
                 player.lean = 0;
             });
             players.left.previousX = players.left.x;
             players.right.previousX = players.right.x;
-            players.left.element.classList.remove("is-moving");
-            players.right.element.classList.remove("is-moving");
             renderPlayers();
         }
 
@@ -362,11 +344,8 @@
             const jumpDirection = direction || Math.sign(player.lean);
             player.jumpVelocity = height * 1.45;
             player.jumpVX = jumpDirection * airSpeed() * 0.6;
-            player.jumpStartX = player.x;
             player.jumpLean = jumpDirection ? jumpDirection * MAX_LEAN : player.lean;
             player.lean = player.jumpLean;
-            player.jumpElapsed = 0;
-            player.jumpDuration = (2 * player.jumpVelocity) / (height * GRAVITY_FACTOR);
         }
 
         function kickPlayer(player) {
@@ -558,7 +537,6 @@
                 const accel = direction === 0 ? AIR_ACCEL_RELEASED : AIR_ACCEL_PRESSED;
                 player.jumpVX += (targetVX - player.jumpVX) * Math.min(1, dt * accel);
                 player.x = clamp(player.x + player.jumpVX * dt, minX, maxX);
-                player.jumpElapsed += dt;
 
                 const targetLean = direction * MAX_LEAN;
                 const leanRate = direction === 0 ? AIR_LEAN_RATE_RELEASED : AIR_LEAN_RATE_PRESSED;
@@ -570,11 +548,6 @@
                 player.jumpVX = 0;
             }
 
-            if (player.moving) {
-                player.element.classList.remove("is-moving");
-                player.moving = false;
-            }
-
             if (airborne) {
                 player.jump += player.jumpVelocity * dt;
                 player.jumpVelocity -= height * GRAVITY_FACTOR * dt;
@@ -583,8 +556,6 @@
                     player.jumpVelocity = 0;
                     player.jumpVX = 0;
                     player.jumpLean = 0;
-                    player.jumpElapsed = 0;
-                    player.jumpDuration = 0;
                     player.lean = 0;
                 }
             }
@@ -818,7 +789,6 @@
                 updatePlayer(players.left, dt, now);
                 updatePlayer(players.right, dt, now);
                 resolvePlayerCollision();
-                renderPlayers();
                 updateBall(dt, now);
             }
 

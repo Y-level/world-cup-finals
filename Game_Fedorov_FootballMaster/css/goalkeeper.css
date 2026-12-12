@@ -40,7 +40,7 @@ body.goalkeeper-mode .field {
     user-select: none;
     -webkit-user-drag: none;
     filter: drop-shadow(0 4px 5px rgba(0,0,0,.28));
-    will-change: left, top, width, transform;
+    will-change: transform;
 }
 
 .goalkeeper-ball.is-caught {
@@ -60,7 +60,6 @@ body.goalkeeper-mode .field {
     pointer-events: none;
     user-select: none;
     filter: drop-shadow(0 5px 7px rgba(0,0,0,.3));
-    will-change: left, top;
 }
 
 body.goalkeeper-mode .shot-result {

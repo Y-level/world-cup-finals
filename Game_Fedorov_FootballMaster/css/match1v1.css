@@ -46,6 +46,8 @@ body.match1v1-mode .power-wrap {
     bottom: 14%;
     width: clamp(88px, 12vw, 150px);
     height: clamp(135px, 25vw, 235px);
+    --match-jump: 0px;
+    --match-lean: 0deg;
     transform: translateX(-50%) translateY(calc(-1 * var(--match-jump, 0px))) rotate(var(--match-lean, 0deg));
     transform-origin: center bottom;
     pointer-events: none;
@@ -121,7 +123,7 @@ body.match1v1-mode .ball {
     cursor: default;
     touch-action: none;
     -webkit-user-drag: none;
-    will-change: left, top, transform;
+    will-change: transform;
 }
 
 body.match1v1-mode .taskbar strong {
@@ -135,7 +137,7 @@ body.match1v1-mode .field.is-paused .ball {
 }
 
 body.match1v1-mode .match-player {
-    will-change: left, transform;
+    will-change: transform;
 }
 
 body.match1v1-mode .hint {

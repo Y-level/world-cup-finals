@@ -2,11 +2,12 @@
     "use strict";
 
     window.bootGoalkeeperGame = function () {
+        const { requireSession, redirectToStart, clamp, setText, makeFinishGame, restartSamePlayer } = window.GameCore;
         const $ = (id) => document.getElementById(id);
-        const session = window.GameStorage && window.GameStorage.getSession();
+        const session = requireSession("goalkeeper");
 
-        if (!session || !session.name || session.mode !== "goalkeeper") {
-            location.replace("./index.html");
+        if (!session) {
+            redirectToStart();
             return;
         }
 
@@ -78,7 +79,6 @@
         let remaining = LEVELS[level - 1].time;
         let paused = false;
         let finished = false;
-        let savingResult = false;
         let animationId = 0;
         let timerId = 0;
         let lastFrame = 0;
@@ -91,7 +91,6 @@
         let completedLevels = Array.isArray(session.completedLevels) ? session.completedLevels : [];
 
         let mouthBounds = { left: 0, right: 1, top: 0, bottom: 1 };
-        let debugZone = null;
 
         $("player").textContent = session.name;
         $("mode").textContent = session.modeLabel || "Вратарь";
@@ -99,10 +98,6 @@
         if (roundCaption) roundCaption.firstChild.textContent = "БРОСОК ";
         const hint = field.closest(".penalty-app").querySelector(".hint");
         if (hint) hint.textContent = "Перемещай курсор по игровому полю. Перчатки следуют за ним - подставь их под летящий мяч. Кликни для сейва";
-
-        function clamp(value, min, max) {
-            return Math.max(min, Math.min(max, value));
-        }
 
         function cfg() {
             return LEVELS[level - 1];
@@ -188,7 +183,7 @@
             ball.style.transform = "translate(-50%, -50%)";
         }
 
-        function makeShot(now) {
+        function makeShot() {
             const shotResult = $("shotResult");
             shotResult.className = "shot-result";
             shotResult.textContent = "";
@@ -414,46 +409,6 @@
             updateHud();
         }
 
-        function finishGame() {
-            if (savingResult) return;
-            savingResult = true;
-            $("finishGameBtn").disabled = true;
-            try {
-                window.GameStorage.addResult({
-                    name: session.name,
-                    mode: "goalkeeper",
-                    modeLabel: session.modeLabel || "Вратарь",
-                    score: score,
-                    difficulty: difficulty,
-                    difficultyLabel: session.difficultyLabel || difficulty,
-                    completedLevels: completedLevels.length,
-                    completedAt: new Date().toISOString()
-                });
-                session.status = "finished";
-                window.GameStorage.saveSession(session);
-                location.href = "./index.html";
-            } catch (error) {
-                savingResult = false;
-                $("finishGameBtn").disabled = false;
-                $("resultText").textContent = "Не удалось сохранить результат. Проверь доступ к сохранению данных сайта.";
-            }
-        }
-
-        function restartSamePlayer() {
-            Object.assign(session, {
-                level: 1,
-                score: 0,
-                currentRound: 1,
-                completedLevels: [],
-                history: []
-            });
-            if (!window.GameStorage.saveSession(session)) {
-                $("resultText").textContent = "Не удалось начать новую игру.";
-                return;
-            }
-            location.href = "./game.html";
-        }
-
         function pause() {
             if (paused || finished) return;
             paused = true;
@@ -523,12 +478,21 @@
             }
 
             if (!flight && !resultPauseActive && now - lastShotAt > 720) {
-                makeShot(now);
+                makeShot();
             }
 
             lastFrame = now;
             animationId = requestAnimationFrame(frameLoop);
         }
+
+        const finishGame = makeFinishGame({
+            session,
+            mode: "goalkeeper",
+            modeLabel: "Вратарь",
+            getScore: () => score,
+            getDifficulty: () => difficulty,
+            getCompletedLevels: () => completedLevels.length
+        });
 
         field.addEventListener("pointermove", pointFromEvent);
         field.addEventListener("pointerdown", attemptSave);
@@ -544,7 +508,7 @@
             else pause();
         });
         $("resumeBtn").addEventListener("click", resume);
-        $("restartBtn").addEventListener("click", restartSamePlayer);
+        $("restartBtn").addEventListener("click", () => restartSamePlayer(session));
         $("finishGameBtn").addEventListener("click", finishGame);
         $("finishBtn").addEventListener("click", function () {
             finishLevel(false);
