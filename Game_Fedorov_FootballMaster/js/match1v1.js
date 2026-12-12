@@ -169,9 +169,6 @@
         let lastGoalLabelTimer = 0;
         let goalBoxesCache = null;
         let goalBoxesCacheKey = "";
-        let debugEnabled = false;
-        let debugLayer = null;
-        let debugEls = null;
 
         function clamp(value, min, max) {
             return Math.max(min, Math.min(max, value));
@@ -254,145 +251,6 @@
                 return { min: half + 2, max: Math.max(half + 2, width - half - 2) };
             }
             return { min: min, max: max };
-        }
-
-        function initDebugLayer() {
-            debugLayer = document.createElement("div");
-            debugLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:9999;display:none;";
-            field.appendChild(debugLayer);
-
-            function mk(color, dashed) {
-                const el = document.createElement("div");
-                el.style.cssText = "position:absolute;border:1px solid " + color + ";" +
-                    (dashed ? "border-style:dashed;" : "") +
-                    "box-sizing:border-box;pointer-events:none;";
-                debugLayer.appendChild(el);
-                return el;
-            }
-
-            function mkLine(color) {
-                const el = document.createElement("div");
-                el.style.cssText = "position:absolute;width:2px;background:" + color + ";pointer-events:none;";
-                debugLayer.appendChild(el);
-                return el;
-            }
-
-            debugEls = {
-                leftGoal: mk("#ff3b3b"),
-                rightGoal: mk("#ff3b3b"),
-                leftPocket: mk("#ffd23b", true),
-                rightPocket: mk("#ffd23b", true),
-                leftGoalLine: mkLine("#ff8c1a"),
-                rightGoalLine: mkLine("#ff8c1a"),
-                playerMin: mkLine("#3bff6e"),
-                playerMax: mkLine("#3bff6e"),
-                leftPlayerBox: mk("#3bd4ff", true),
-                rightPlayerBox: mk("#3bd4ff", true),
-                ballRadius: mk("#ff3bdf", true)
-            };
-            debugEls.ballRadius.style.borderRadius = "50%";
-
-            const legend = document.createElement("div");
-            legend.style.cssText = "position:absolute;left:8px;top:8px;padding:6px 8px;background:rgba(0,0,0,0.72);color:#fff;font:12px/1.4 monospace;border-radius:4px;pointer-events:none;white-space:pre;";
-            legend.textContent = [
-                "DEBUG [~] toggle",
-                "red   — реальный rect ворот",
-                "orange — линия ворот (goal line)",
-                "yellow — pocket (мяч тут лежит)",
-                "green — границы центра игроков",
-                "cyan  — hitbox игроков",
-                "magenta — радиус мяча"
-            ].join("\n");
-            debugLayer.appendChild(legend);
-        }
-
-        function updateDebugLayer() {
-            if (!debugEnabled || !debugEls) return;
-            const goals = measureGoalBoxes();
-            const radius = ballRadius();
-
-            function setRect(el, box) {
-                el.style.display = "block";
-                el.style.left = box.left + "px";
-                el.style.top = box.top + "px";
-                el.style.width = Math.max(0, box.right - box.left) + "px";
-                el.style.height = Math.max(0, box.bottom - box.top) + "px";
-            }
-
-            if (goals) {
-                setRect(debugEls.leftGoal, goals.left);
-                setRect(debugEls.rightGoal, goals.right);
-
-                const floorY = fieldFloor();
-                const lp = {
-                    left: goals.left.left + radius + 1,
-                    right: goals.left.right - radius - 1,
-                    top: goals.left.top + radius,
-                    bottom: Math.min(goals.left.bottom - radius, floorY)
-                };
-                const rp = {
-                    left: goals.right.left + radius + 1,
-                    right: goals.right.right - radius - 1,
-                    top: goals.right.top + radius,
-                    bottom: Math.min(goals.right.bottom - radius, floorY)
-                };
-                setRect(debugEls.leftPocket, lp);
-                setRect(debugEls.rightPocket, rp);
-
-                debugEls.leftGoalLine.style.display = "block";
-                debugEls.leftGoalLine.style.left = (goals.left.right - 1) + "px";
-                debugEls.leftGoalLine.style.top = goals.left.top + "px";
-                debugEls.leftGoalLine.style.height = (goals.left.bottom - goals.left.top) + "px";
-
-                debugEls.rightGoalLine.style.display = "block";
-                debugEls.rightGoalLine.style.left = (goals.right.left - 1) + "px";
-                debugEls.rightGoalLine.style.top = goals.right.top + "px";
-                debugEls.rightGoalLine.style.height = (goals.right.bottom - goals.right.top) + "px";
-
-                const lw = players.left.element.offsetWidth || width * 0.12;
-                const rw = players.right.element.offsetWidth || width * 0.12;
-                const lb = playerBoundsX(lw);
-                const rb = playerBoundsX(rw);
-                const topY = height * 0.1;
-                const bottomY = height * 0.9;
-
-                debugEls.playerMin.style.display = "block";
-                debugEls.playerMin.style.left = (Math.min(lb.min, rb.min)) + "px";
-                debugEls.playerMin.style.top = topY + "px";
-                debugEls.playerMin.style.height = (bottomY - topY) + "px";
-
-                debugEls.playerMax.style.display = "block";
-                debugEls.playerMax.style.left = (Math.max(lb.max, rb.max)) + "px";
-                debugEls.playerMax.style.top = topY + "px";
-                debugEls.playerMax.style.height = (bottomY - topY) + "px";
-            } else {
-                ["leftGoal", "rightGoal", "leftPocket", "rightPocket", "leftGoalLine", "rightGoalLine", "playerMin", "playerMax"].forEach(function (k) {
-                    debugEls[k].style.display = "none";
-                });
-            }
-
-            [["leftPlayerBox", players.left], ["rightPlayerBox", players.right]].forEach(function (pair) {
-                const el = debugEls[pair[0]];
-                const hb = playerHitbox(pair[1]);
-                el.style.display = "block";
-                el.style.left = hb.left + "px";
-                el.style.top = hb.top + "px";
-                el.style.width = Math.max(0, hb.right - hb.left) + "px";
-                el.style.height = Math.max(0, hb.bottom - hb.top) + "px";
-            });
-
-            const br = debugEls.ballRadius;
-            br.style.display = "block";
-            br.style.width = (radius * 2) + "px";
-            br.style.height = (radius * 2) + "px";
-            br.style.left = (ballState.x - radius) + "px";
-            br.style.top = (ballState.y - radius) + "px";
-        }
-
-        function toggleDebug() {
-            debugEnabled = !debugEnabled;
-            if (debugLayer) debugLayer.style.display = debugEnabled ? "block" : "none";
-            if (debugEnabled) updateDebugLayer();
         }
 
         function updateHud() {
@@ -865,38 +723,10 @@
         function saveMatchResults() {
             if (savingResult) return true;
             savingResult = true;
-            const completedAt = new Date().toISOString();
-            const leftResult = window.GameStorage.addResult({
-                name: playerNames.left,
-                opponent: playerNames.right,
-                side: "left",
-                matchScore: scores.left + " : " + scores.right,
-                mode: "match1v1",
-                modeLabel: "Матч 1 на 1",
-                score: scores.left,
-                difficulty: session.difficulty || "normal",
-                difficultyLabel: session.difficultyLabel || "Обычный",
-                completedLevels: 1,
-                completedAt: completedAt
-            });
-            const rightResult = window.GameStorage.addResult({
-                name: playerNames.right,
-                opponent: playerNames.left,
-                side: "right",
-                matchScore: scores.right + " : " + scores.left,
-                mode: "match1v1",
-                modeLabel: "Матч 1 на 1",
-                score: scores.right,
-                difficulty: session.difficulty || "normal",
-                difficultyLabel: session.difficultyLabel || "Обычный",
-                completedLevels: 1,
-                completedAt: completedAt
-            });
             session.status = "finished";
             session.matchScore = { left: scores.left, right: scores.right };
             session.score = scores.left + scores.right;
-            const sessionSaved = window.GameStorage.saveSession(session);
-            return Boolean(leftResult && rightResult && sessionSaved);
+            return Boolean(window.GameStorage.saveSession(session));
         }
 
         function finishMatch(timeUp) {
@@ -906,9 +736,10 @@
             cancelAnimationFrame(animationId);
             keys.clear();
             if (pauseOverlay) pauseOverlay.hidden = true;
-            resultOverlay.hidden = false;
-            $("continueBtn").hidden = true;
-            restartButton.hidden = false;
+            if (resultOverlay) resultOverlay.hidden = false;
+            const continueBtn = $("continueBtn");
+            if (continueBtn) continueBtn.hidden = true;
+            if (restartButton) restartButton.hidden = false;
             const summary = scores.left + " : " + scores.right;
             let title = "Матч завершен";
             let outcome;
@@ -916,12 +747,14 @@
             else if (scores.right > scores.left) outcome = "Победил " + playerNames.right + "!";
             else outcome = "Ничья!";
             if (timeUp) title = "Время вышло";
-            $("resultTitle").textContent = title;
-            const saved = saveMatchResults();
-            $("resultText").textContent = outcome + " Итоговый счет: " + summary + "." + (saved ? " Результат сохранен." : " Не удалось сохранить результат");
-            finishGameButton.disabled = false;
-            pauseButton.disabled = true;
-            finishButton.disabled = true;
+            const resultTitle = $("resultTitle");
+            if (resultTitle) resultTitle.textContent = title;
+            saveMatchResults();
+            const resultText = $("resultText");
+            if (resultText) resultText.textContent = outcome + " Итоговый счет: " + summary + ".";
+            if (finishGameButton) finishGameButton.disabled = false;
+            if (pauseButton) pauseButton.disabled = true;
+            if (finishButton) finishButton.disabled = true;
         }
 
         function pause() {
@@ -931,14 +764,14 @@
             field.classList.add("is-paused");
             clearInterval(timerId);
             cancelAnimationFrame(animationId);
-            pauseOverlay.hidden = false;
+            if (pauseOverlay) pauseOverlay.hidden = false;
         }
 
         function resume() {
             if (!paused || finished) return;
             paused = false;
             field.classList.remove("is-paused");
-            pauseOverlay.hidden = true;
+            if (pauseOverlay) pauseOverlay.hidden = true;
             startTimer();
             lastFrame = 0;
             animationId = requestAnimationFrame(frameLoop);
@@ -965,7 +798,8 @@
                 completedLevels: []
             });
             if (!window.GameStorage.saveSession(session)) {
-                $("resultText").textContent = "Не удалось начать новый матч. Проверь доступ к сохранению данных сайта.";
+                const resultText = $("resultText");
+                if (resultText) resultText.textContent = "Не удалось начать новый матч. Проверь доступ к сохранению данных сайта.";
                 return;
             }
             location.href = "./game.html";
@@ -990,19 +824,12 @@
 
             renderPlayers();
             renderBall();
-            updateDebugLayer();
             animationId = requestAnimationFrame(frameLoop);
         }
 
         function handleKeyDown(event) {
             const target = event.target;
             if (target && ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName)) return;
-
-            if (event.code === "Backquote") {
-                event.preventDefault();
-                toggleDebug();
-                return;
-            }
 
             const code = event.code;
             const handled = ["KeyA", "KeyD", "KeyW", "KeyF", "ArrowLeft", "ArrowRight", "ArrowUp", "Enter"];
@@ -1044,9 +871,8 @@
         });
         window.addEventListener("resize", handleWindowResize);
 
-        initDebugLayer();
-        resultOverlay.hidden = true;
-        pauseOverlay.hidden = true;
+        if (resultOverlay) resultOverlay.hidden = true;
+        if (pauseOverlay) pauseOverlay.hidden = true;
         resizeField();
         updateHud();
         startTimer();

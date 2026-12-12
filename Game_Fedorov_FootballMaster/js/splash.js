@@ -52,7 +52,7 @@
         const settings = DIFFICULTIES[difficultySelect.value];
         const isMatch = modeSelect && modeSelect.value === "match1v1";
         difficultyHint.textContent = isMatch
-            ? "2 игрока на одной клавиатуре · 120 секунд."
+            ? "2 игрока на одной клавиатуре; 120 секунд"
             : settings ? settings.hint : "";
     }
 

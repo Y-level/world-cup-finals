@@ -5,6 +5,7 @@
     const PLAYERS_KEY = PREFIX + "players";
     const SESSION_KEY = PREFIX + "session";
     const VALID_MODES = ["penalty", "goalkeeper", "match1v1"];
+    const RATING_MODES = ["penalty", "goalkeeper"];
 
     const MODE_LABELS = {
         penalty: "Пенальти",
@@ -91,6 +92,10 @@
         return DIFFICULTY_LABELS[value] || "";
     }
 
+    function isRatingMode(value) {
+        return RATING_MODES.includes(value);
+    }
+
     function normalizeResult(result) {
         if (!result || typeof result !== "object") return null;
 
@@ -131,6 +136,7 @@
         records.forEach(function (rawResult) {
             const result = normalizeResult(rawResult);
             if (!result) return;
+            if (!isRatingMode(result.mode)) return;
             if (selectedMode && result.mode !== selectedMode) return;
 
             const key = result.mode + "::" + nameKey(result.name);
@@ -162,9 +168,29 @@
     function addResult(result) {
         const normalized = normalizeResult(result);
         if (!normalized) return null;
+        if (!isRatingMode(normalized.mode)) return null;
 
-        const leaderboard = buildLeaderboard(getPlayers().concat(normalized)).slice(0, 50);
-        if (!savePlayers(leaderboard)) return null;
+        const existing = getPlayers();
+        const merged = existing
+            .filter(function (item) {
+                const normalizedItem = normalizeResult(item);
+                return normalizedItem && !isRatingMode(normalizedItem.mode);
+            })
+            .concat(existing.filter(function (item) {
+                const normalizedItem = normalizeResult(item);
+                return normalizedItem && isRatingMode(normalizedItem.mode);
+            }));
+
+        const leaderboard = buildLeaderboard(merged.concat(normalized));
+        const ratingKeys = new Set(leaderboard.map(function (item) {
+            return item.mode + "::" + nameKey(item.name);
+        }));
+        const preservedNonRating = existing.filter(function (item) {
+            const normalizedItem = normalizeResult(item);
+            return normalizedItem && !isRatingMode(normalizedItem.mode);
+        });
+        const stored = preservedNonRating.concat(leaderboard);
+        if (!savePlayers(stored)) return null;
         return leaderboard;
     }
 

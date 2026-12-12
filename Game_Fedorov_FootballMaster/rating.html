@@ -169,8 +169,15 @@
 <script>
     (function () {
         const storage = window.GameStorage;
-        const players = storage.getPlayers();
-        const last = players.slice().sort(function (a, b) {
+        const RATING_MODES = ["penalty", "goalkeeper"];
+
+        function isRatingRecord(record) {
+            return record && RATING_MODES.includes(record.mode);
+        }
+
+        const allPlayers = storage.getPlayers();
+        const ratingPlayers = allPlayers.filter(isRatingRecord);
+        const last = ratingPlayers.slice().sort(function (a, b) {
             return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
         })[0];
 
@@ -181,14 +188,6 @@
         const filter = document.getElementById("mode-filter");
         const wrap = document.getElementById("table-wrap");
 
-        const modes = new Map();
-        players.forEach(function (r) {
-            if (!r || !r.mode) return;
-            if (!modes.has(r.mode)) {
-                modes.set(r.mode, storage.getModeLabel(r.mode) || r.mode);
-            }
-        });
-
         function addOption(value, label) {
             const option = document.createElement("option");
             option.value = value;
@@ -196,47 +195,13 @@
             filter.appendChild(option);
         }
 
-        addOption("all", "Все режимы");
-        modes.forEach(function (label, value) {
-            addOption(value, label);
-        });
-
-        function nameKey(value) {
-            return String(value || "")
-                .trim()
-                .replace(/\s+/g, " ")
-                .toLocaleLowerCase("ru-RU");
-        }
-
-        function isBetter(a, b) {
-            const aScore = Number(a.score) || 0;
-            const bScore = Number(b.score) || 0;
-            if (aScore !== bScore) return aScore > bScore;
-
-            const aLevels = Number(a.completedLevels) || 0;
-            const bLevels = Number(b.completedLevels) || 0;
-            if (aLevels !== bLevels) return aLevels > bLevels;
-
-            return new Date(a.completedAt || 0) > new Date(b.completedAt || 0);
-        }
-
-        function bestOverall(list) {
-            const best = new Map();
-            list.forEach(function (r) {
-                const key = nameKey(r.name);
-                const current = best.get(key);
-                if (!current || isBetter(r, current)) {
-                    best.set(key, r);
-                }
-            });
-            return Array.from(best.values());
-        }
+        addOption("penalty", storage.getModeLabel("penalty"));
+        addOption("goalkeeper", storage.getModeLabel("goalkeeper"));
+        filter.value = "penalty";
 
         function render() {
             const mode = filter.value;
-            let list = mode === "all"
-                ? bestOverall(storage.getLeaderboard())
-                : storage.getLeaderboard(mode);
+            const list = storage.getLeaderboard(mode);
 
             list.sort(function (a, b) {
                 const scoreDifference = (Number(b.score) || 0) - (Number(a.score) || 0);
