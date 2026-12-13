@@ -1,4 +1,3 @@
- 
 body.goalkeeper-mode .field {
     background-image: url("../assets/background.png");
     background-size: 100% 100%;
@@ -104,7 +103,6 @@ body.goalkeeper-mode .field {
     transform: rotateY(180deg);
 }
 
-/* Короткий замах, разворот кисти, контакт ладонями и упругий отскок. */
 .goalkeeper-gloves.is-clapping #keeperGloveLeft {
     z-index: 2;
     animation: goalkeeper-clap-left 900ms cubic-bezier(.2,.75,.25,1) both;
@@ -118,10 +116,8 @@ body.goalkeeper-mode .field {
 @keyframes goalkeeper-clap-left {
     0%   { transform: translateX(0) rotate(0) scale(1); }
     16%  { transform: translateX(-2%) rotate(-5deg) scale(1.015); }
-    /* Первый контакт */
     32%  { transform: translateX(9%) rotate(7deg) scale(1.055); }
     39%  { transform: translateX(5%) rotate(2deg) scale(.97); }
-    /* Второй контакт */
     52%  { transform: translateX(9%) rotate(7deg) scale(1.055); }
     59%  { transform: translateX(5%) rotate(2deg) scale(.97); }
     76%  { transform: translateX(3%) rotate(-2deg) scale(1.01); }
@@ -131,10 +127,8 @@ body.goalkeeper-mode .field {
 @keyframes goalkeeper-clap-right {
     0%   { transform: translateX(0) translateY(0) rotateZ(0) rotateY(0) scale(1); }
     16%  { transform: translateX(-5%) translateY(-2%) rotateZ(-7deg) rotateY(-12deg) scale(1.015); }
-    /* Первый удар о левую перчатку */
     32%  { transform: translateX(-90%) translateY(-5%) rotateZ(-18deg) rotateY(135deg) scale(1.055); }
     39%  { transform: translateX(-68%) translateY(-3%) rotateZ(-10deg) rotateY(155deg) scale(.97); }
-    /* Второй удар */
     52%  { transform: translateX(-90%) translateY(-5%) rotateZ(-18deg) rotateY(180deg) scale(1.055); }
     59%  { transform: translateX(-68%) translateY(-3%) rotateZ(-10deg) rotateY(205deg) scale(.97); }
     76%  { transform: translateX(-35%) translateY(-2%) rotateZ(-5deg) rotateY(250deg) scale(1.01); }
@@ -169,6 +163,3 @@ body.goalkeeper-mode .field::before,
 body.goalkeeper-mode .field::after {
     display: none;
 }
- 
- 
-==================================================

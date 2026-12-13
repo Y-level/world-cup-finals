@@ -213,7 +213,6 @@
 
         function playGloveClap() {
             gloves.classList.remove("is-clapping");
-            // Force style recalculation so consecutive saves restart the animation.
             void gloveLeft.offsetWidth;
             gloves.classList.add("is-clapping");
         }
@@ -364,9 +363,6 @@
             if (event.pointerType === "mouse" && event.button !== 0) return;
             if (!clickIsOnBall(event)) return;
 
-            // Двойной клик по мячу засчитывает сейв сразу после открытия окна SAVE_PROGRESS.
-            // Проверку положения перчаток не используем: она не даёт сейвить раньше.
-            // CATCH_PROGRESS и beginGloveContact не меняем — промах сохраняет прежнюю траекторию и точку отскока.
             const saveWindowOpen = flight.progress >= SAVE_PROGRESS || Boolean(flight.contact);
             if (!saveWindowOpen) return;
 
