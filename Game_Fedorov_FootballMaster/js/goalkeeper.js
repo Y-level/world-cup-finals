@@ -45,14 +45,44 @@
                 alt: "Футбольный мяч",
                 draggable: false
             }),
-            Object.assign(document.createElement("img"), {
+            Object.assign(document.createElement("div"), {
                 id: "keeperGloves",
                 className: "goalkeeper-gloves",
-                src: "./assets/gloves.png",
-                alt: "Вратарские перчатки",
+                "aria-label": "Вратарские перчатки"
+            })
+        );
+
+        const gloves = $("keeperGloves");
+        const gloveRightHand = document.createElement("div");
+        gloveRightHand.id = "keeperGloveRightHand";
+        gloveRightHand.className = "goalkeeper-glove-right-hand";
+        gloveRightHand.append(
+            Object.assign(document.createElement("img"), {
+                id: "keeperGloveRight",
+                className: "goalkeeper-glove-face goalkeeper-glove-front",
+                src: "./assets/glove_right.png",
+                alt: "",
+                draggable: false
+            }),
+            Object.assign(document.createElement("img"), {
+                id: "keeperGloveRightBack",
+                className: "goalkeeper-glove-face goalkeeper-glove-back",
+                src: "./assets/glove_right_back.png",
+                alt: "",
                 draggable: false
             })
         );
+
+        gloves.append(
+            Object.assign(document.createElement("img"), {
+                id: "keeperGloveLeft",
+                src: "./assets/glove_left.png",
+                alt: "",
+                draggable: false
+            }),
+            gloveRightHand
+        );
+
         const resultLabel = document.createElement("div");
         resultLabel.id = "shotResult";
         resultLabel.className = "shot-result";
@@ -61,7 +91,8 @@
         overlays.forEach((overlay) => field.appendChild(overlay));
 
         const ball = $("keeperBall");
-        const gloves = $("keeperGloves");
+        const gloveLeft = $("keeperGloveLeft");
+        const gloveRight = $("keeperGloveRightHand");
         const levelEl = $("level");
         const scoreEl = $("score");
         const timerEl = $("timer");
@@ -179,6 +210,19 @@
             gloves.style.left = (pointer.x * 100) + "%";
             gloves.style.top = (pointer.y * 100) + "%";
         }
+
+        function playGloveClap() {
+            gloves.classList.remove("is-clapping");
+            // Force style recalculation so consecutive saves restart the animation.
+            void gloveLeft.offsetWidth;
+            gloves.classList.add("is-clapping");
+        }
+
+        gloveLeft.addEventListener("animationend", function (event) {
+            if (event.animationName === "goalkeeper-clap-left") {
+                gloves.classList.remove("is-clapping");
+            }
+        });
 
         function resetBall() {
             ball.classList.remove("is-flying", "is-caught");
@@ -339,6 +383,7 @@
             resultBallHidden = false;
 
             if (caught) {
+                playGloveClap();
                 saves++;
                 score += Math.round(100 * scoreMultiplier);
                 window.GameSounds.play("safe");

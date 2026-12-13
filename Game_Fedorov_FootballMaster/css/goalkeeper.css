@@ -1,3 +1,4 @@
+ 
 body.goalkeeper-mode .field {
     background-image: url("../assets/background.png");
     background-size: 100% 100%;
@@ -52,14 +53,92 @@ body.goalkeeper-mode .field {
     z-index: 4;
     left: 50%;
     top: 76%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     width: clamp(130px, 21vw, 245px);
     height: auto;
     max-width: none;
-    object-fit: contain;
     transform: translate(-50%, -50%);
     pointer-events: none;
     user-select: none;
+    perspective: 700px;
     filter: drop-shadow(0 5px 7px rgba(0,0,0,.3));
+}
+
+.goalkeeper-gloves > img,
+.goalkeeper-glove-right-hand {
+    display: block;
+    position: relative;
+    flex: 0 0 50%;
+    width: 50%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+    transform-origin: 50% 78%;
+    will-change: transform;
+}
+
+.goalkeeper-gloves > img {
+    left: 0;
+}
+
+.goalkeeper-glove-right-hand {
+    aspect-ratio: 1 / 1;
+    transform-style: preserve-3d;
+}
+
+.goalkeeper-glove-right-hand .goalkeeper-glove-face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.goalkeeper-glove-right-hand .goalkeeper-glove-back {
+    transform: rotateY(180deg);
+}
+
+/* Короткий замах, разворот кисти, контакт ладонями и упругий отскок. */
+.goalkeeper-gloves.is-clapping #keeperGloveLeft {
+    z-index: 2;
+    animation: goalkeeper-clap-left 900ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.goalkeeper-gloves.is-clapping .goalkeeper-glove-right-hand {
+    z-index: 1;
+    animation: goalkeeper-clap-right 900ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes goalkeeper-clap-left {
+    0%   { transform: translateX(0) rotate(0) scale(1); }
+    16%  { transform: translateX(-2%) rotate(-5deg) scale(1.015); }
+    /* Первый контакт */
+    32%  { transform: translateX(9%) rotate(7deg) scale(1.055); }
+    39%  { transform: translateX(5%) rotate(2deg) scale(.97); }
+    /* Второй контакт */
+    52%  { transform: translateX(9%) rotate(7deg) scale(1.055); }
+    59%  { transform: translateX(5%) rotate(2deg) scale(.97); }
+    76%  { transform: translateX(3%) rotate(-2deg) scale(1.01); }
+    100% { transform: translateX(0) rotate(0) scale(1); }
+}
+
+@keyframes goalkeeper-clap-right {
+    0%   { transform: translateX(0) translateY(0) rotateZ(0) rotateY(0) scale(1); }
+    16%  { transform: translateX(-5%) translateY(-2%) rotateZ(-7deg) rotateY(-12deg) scale(1.015); }
+    /* Первый удар о левую перчатку */
+    32%  { transform: translateX(-90%) translateY(-5%) rotateZ(-18deg) rotateY(135deg) scale(1.055); }
+    39%  { transform: translateX(-68%) translateY(-3%) rotateZ(-10deg) rotateY(155deg) scale(.97); }
+    /* Второй удар */
+    52%  { transform: translateX(-90%) translateY(-5%) rotateZ(-18deg) rotateY(180deg) scale(1.055); }
+    59%  { transform: translateX(-68%) translateY(-3%) rotateZ(-10deg) rotateY(205deg) scale(.97); }
+    76%  { transform: translateX(-35%) translateY(-2%) rotateZ(-5deg) rotateY(250deg) scale(1.01); }
+    100% { transform: translateX(0) translateY(0) rotateZ(0) rotateY(360deg) scale(1); }
 }
 
 body.goalkeeper-mode .shot-result {
@@ -78,6 +157,7 @@ body.goalkeeper-mode .field.is-paused .goalkeeper-ball {
 @media (max-width: 650px) {
     .goalkeeper-gloves {
         width: clamp(118px, 34vw, 190px);
+        perspective: 520px;
     }
 
     .goalkeeper-ball {
@@ -89,3 +169,6 @@ body.goalkeeper-mode .field::before,
 body.goalkeeper-mode .field::after {
     display: none;
 }
+ 
+ 
+==================================================
