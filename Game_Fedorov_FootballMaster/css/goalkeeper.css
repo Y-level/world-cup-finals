@@ -64,7 +64,6 @@ body.goalkeeper-mode .field {
 
 body.goalkeeper-mode .shot-result {
     z-index: 6;
-    top: 16%;
     pointer-events: none;
 }
 

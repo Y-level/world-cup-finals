@@ -386,6 +386,7 @@
             ball.classList.add("flying");
             goalText.textContent = playerNames[player.side] + " наносит удар!";
             feedback.textContent = "Удар! Мяч летит к воротам соперника.";
+            console.log(player);
         }
 
         function registerGoal(scoringSide, goalSide, radius, now) {

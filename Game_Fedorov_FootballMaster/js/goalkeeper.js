@@ -24,6 +24,7 @@
             { time: 45, saves: 7, speed: 1.16 }
         ];
         const CATCH_PROGRESS = 0.88;
+        const SAVE_PROGRESS = 0.18;
 
         const MOUTH_IMG = { left: 0.0907, right: 0.9088, top: 0.1736, bottom: 1.0 };
 
@@ -314,13 +315,14 @@
             if (event.pointerType === "mouse" && event.button !== 0) return;
             if (!clickIsOnBall(event)) return;
 
-            const ballHasReachedGloves = flight.progress >= CATCH_PROGRESS || Boolean(flight.contact);
-            if (!ballHasReachedGloves) return;
+            // Двойной клик по мячу засчитывает сейв сразу после открытия окна SAVE_PROGRESS.
+            // Проверку положения перчаток не используем: она не даёт сейвить раньше.
+            // CATCH_PROGRESS и beginGloveContact не меняем — промах сохраняет прежнюю траекторию и точку отскока.
+            const saveWindowOpen = flight.progress >= SAVE_PROGRESS || Boolean(flight.contact);
+            if (!saveWindowOpen) return;
 
-            if (flight.contact || checkCatch()) {
-                event.preventDefault();
-                resolveShot(true);
-            }
+            event.preventDefault();
+            resolveShot(true);
         }
 
         function resolveShot(caught) {
@@ -495,7 +497,7 @@
         });
 
         field.addEventListener("pointermove", pointFromEvent);
-        field.addEventListener("pointerdown", attemptSave);
+        field.addEventListener("dblclick", attemptSave);
         field.addEventListener("pointerleave", function () {
             if (!paused && !finished && !resultPauseActive) {
                 pointer.x = clamp(pointer.x, 0.08, 0.92);
