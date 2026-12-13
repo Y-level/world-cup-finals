@@ -75,4 +75,22 @@
         makeFinishGame,
         restartSamePlayer
     };
+
+    window.GameSounds = {
+        play: function (name) {
+            const sounds = {
+                goal: "./assets/goal.mp3",
+                safe: "./assets/safe.mp3",
+                miss: "./assets/miss.mp3"
+            };
+
+            if (!sounds[name]) return;
+
+            const audio = new Audio(sounds[name]);
+            audio.volume = 0.8;
+            audio.play().catch(function (error) {
+                console.warn("Не удалось воспроизвести звук:", error);
+            });
+        }
+    };
 })();

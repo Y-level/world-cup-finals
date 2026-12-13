@@ -98,7 +98,12 @@
         const roundCaption = field.closest(".penalty-app").querySelector(".taskbar small");
         if (roundCaption) roundCaption.firstChild.textContent = "БРОСОК ";
         const hint = field.closest(".penalty-app").querySelector(".hint");
-        if (hint) hint.textContent = "Перемещай курсор по игровому полю. Перчатки следуют за ним - подставь их под летящий мяч. Кликни для сейва";
+        if (hint) {
+            hint.innerHTML =
+                'Перчатки следуют за курсором - подставь его под летящий мяч. ' +
+                'Двойной клик по мячу - сейв. ' +
+                '<strong>Не двигай мышкой во время двойного клика!</strong>';
+        }
 
         function cfg() {
             return LEVELS[level - 1];
@@ -163,7 +168,7 @@
         }
 
         function pointFromEvent(event) {
-            if (paused || finished || resultPauseActive) return;
+            if (paused || finished) return;
             const rect = field.getBoundingClientRect();
             pointer.x = clamp((event.clientX - rect.left) / rect.width, 0.04, 0.96);
             pointer.y = clamp((event.clientY - rect.top) / rect.height, 0.08, 0.94);
@@ -336,6 +341,7 @@
             if (caught) {
                 saves++;
                 score += Math.round(100 * scoreMultiplier);
+                window.GameSounds.play("safe");
                 feedback.textContent = "Сейв! Отличная реакция";
                 goalText.textContent = "Сейв! Готовься к следующему удару";
                 $("shotResult").textContent = "СЕЙВ!";
@@ -344,6 +350,7 @@
             } else {
                 goals++;
                 score = Math.max(0, score - Math.round(20 * scoreMultiplier));
+                window.GameSounds.play("goal");
                 feedback.textContent = "Гол! Попробуй поймать следующий мяч";
                 goalText.textContent = "Не пропусти следующий удар";
                 $("shotResult").textContent = "ГОЛ!";
@@ -468,13 +475,13 @@
             if (resultPauseActive) {
                 resultPauseElapsed += frameDelta;
 
-                if (!resultBallHidden && resultPauseElapsed >= 700) {
+                if (!resultBallHidden && resultPauseElapsed >= 1500) {
                     resetBall();
                     resultBallHidden = true;
                     $("shotResult").classList.remove("visible");
                 }
 
-                if (resultPauseElapsed >= 850) {
+                if (resultPauseElapsed >= 1500) {
                     resultPauseActive = false;
                 }
             }

@@ -369,13 +369,20 @@
         function showShotResult(outcome) {
             const result = $("shotResult");
             if (!result) return;
+            if (outcome === "Гол") {
+                window.GameSounds.play("goal");
+            } else if (outcome === "Вратарь отбил мяч") {
+                window.GameSounds.play("safe");
+            } else {
+                window.GameSounds.play("miss");
+            }
             if (resultTimeout) clearTimeout(resultTimeout);
             result.textContent = outcome === "Гол" ? "ГОЛ" : outcome === "Вратарь отбил мяч" ? "СЕЙВ" : "МИМО";
             result.className = `shot-result visible ${outcome === "Гол" ? "is-goal" : outcome === "Вратарь отбил мяч" ? "is-save" : "is-miss"}`;
             resultTimeout = setTimeout(() => {
                 result.classList.remove("visible");
                 resultTimeout = 0;
-            }, 700);
+            }, 1500);
         }
 
         function resolveShot(aim) {
@@ -427,7 +434,7 @@
                     return;
                 }
                 newRound();
-            }, 850);
+            }, 1500);
         }
 
         function cancelAim(message) {

@@ -13,7 +13,7 @@
     const playerNameLabel = document.querySelector('label[for="player-name"]');
     const player2Field = document.getElementById("player2-field");
     const player2Input = document.getElementById("player2-name");
-    const player2Error = document.getElementById("player2-error");
+    const player2Hint = document.getElementById("player2-hint");
     const difficultyField = document.getElementById("difficulty-field");
 
     const DIFFICULTIES = {
@@ -48,6 +48,17 @@
         nameError.hidden = !show;
     }
 
+    function setPlayer2HintError(show) {
+        if (!player2Hint) return;
+        if (show) {
+            player2Hint.style.color = window.getComputedStyle(nameError).color;
+        } else {
+            player2Hint.style.color = "";
+        }
+        player2Input.classList.toggle("invalid", show);
+        player2Input.setAttribute("aria-invalid", show ? "true" : "false");
+    }
+
     function updateDifficultyHint() {
         const settings = DIFFICULTIES[difficultySelect.value];
         const isMatch = modeSelect && modeSelect.value === "match1v1";
@@ -62,18 +73,8 @@
         if (difficultyField) difficultyField.hidden = Boolean(isMatch);
         player2Input.required = Boolean(isMatch);
         playerNameLabel.textContent = isMatch ? "Имя игрока 1" : "Имя игрока";
-        if (!isMatch) {
-            player2Error.hidden = true;
-            player2Input.classList.remove("invalid");
-            player2Input.setAttribute("aria-invalid", "false");
-        }
+        if (!isMatch) setPlayer2HintError(false);
         updateDifficultyHint();
-    }
-
-    function showPlayer2Error(show) {
-        player2Input.classList.toggle("invalid", show);
-        player2Input.setAttribute("aria-invalid", show ? "true" : "false");
-        player2Error.hidden = !show;
     }
 
     function hideFormError() {
@@ -110,7 +111,7 @@
     });
 
     player2Input.addEventListener("input", function () {
-        if (isValidName(player2Input.value)) showPlayer2Error(false);
+        if (isValidName(player2Input.value)) setPlayer2HintError(false);
         hideFormError();
     });
 
@@ -133,17 +134,21 @@
 
         showNameError(false);
 
-        if (mode === "match1v1" && (!isValidName(player2Name) || player2Name.toLocaleLowerCase("ru-RU") === name.toLocaleLowerCase("ru-RU"))) {
-            player2Error.textContent = isValidName(player2Name)
-                ? "У игроков должны быть разные имена"
-                : "Введи имя второго игрока длиной от 2 до 20 символов";
-            showPlayer2Error(true);
-            player2Input.focus();
-            return;
+        if (mode === "match1v1") {
+            if (!isValidName(player2Name)) {
+                setPlayer2HintError(true);
+                player2Input.focus();
+                return;
+            }
+
+            if (player2Name.toLocaleLowerCase("ru-RU") === name.toLocaleLowerCase("ru-RU")) {
+                setPlayer2HintError(true);
+                player2Input.focus();
+                return;
+            }
         }
 
-        player2Error.textContent = "Введи имя второго игрока длиной от 2 до 20 символов";
-        showPlayer2Error(false);
+        setPlayer2HintError(false);
 
         if (!settings) {
             formError.textContent = "Выбери один из доступных уровней сложности";

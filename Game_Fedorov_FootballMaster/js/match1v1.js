@@ -391,6 +391,7 @@
 
         function registerGoal(scoringSide, goalSide, radius, now) {
             if (goalSequence || finished) return;
+            window.GameSounds.play("goal");
             scores[scoringSide]++;
             updateHud();
             const scorer = playerNames[scoringSide];
