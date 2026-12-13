@@ -2,381 +2,55 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Football Master - рейтинг</title>
     <link rel="stylesheet" href="./css/game.css">
     <link rel="stylesheet" href="./css/penalty.css">
-    <style>
-        .rating {
-            padding: 28px 20px;
-        }
-
-        .rating h1 {
-            margin: 0 0 8px;
-            color: #2c4052;
-        }
-
-        .rating p {
-            color: #657987;
-        }
-
-        .rating-filter {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 16px 0 0;
-        }
-
-        .rating-filter label {
-            font-weight: 700;
-            color: #405a6b;
-        }
-
-        .rating-filter select {
-            min-height: 40px;
-            padding: 8px 10px;
-            border: 1px solid #b0bec5;
-            border-radius: 6px;
-            background: #fff;
-            color: #263238;
-        }
-
-        #table-wrap {
-            overflow-x: auto;
-        }
-
-        .rating table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-            background: #fff;
-        }
-
-        .rating th,
-        .rating td {
-            text-align: left;
-            padding: 11px 9px;
-            border-bottom: 1px solid #e1e8ed;
-            font-size: 13px;
-        }
-
-        .rating th {
-            background: #edf3f7;
-            color: #405a6b;
-        }
-
-        .rating td.rating-winner {
-            font-weight: 700;
-            color: #1e7a3c;
-        }
-
-        .rating tr.is-draw td.rating-winner {
-            color: #6b7a83;
-        }
-
-        .rating .empty {
-            padding: 28px;
-            text-align: center;
-            background: #f7fafb;
-            border-radius: 9px;
-        }
-
-        .rating-actions {
-            display: flex;
-            gap: 9px;
-            flex-wrap: wrap;
-        }
-
-        .rating-actions a {
-            padding: 10px 14px;
-            border-radius: 6px;
-            text-decoration: none;
-            background: #3498db;
-            color: white;
-            font-weight: bold;
-        }
-
-        .rating-actions a:last-child {
-            background: #e7eef3;
-            color: #34495e;
-        }
-
-        @media (max-width: 560px) {
-            .rating {
-                padding: 20px 12px;
-            }
-
-            .rating th,
-            .rating td {
-                font-size: 11px;
-                padding: 8px 5px;
-            }
-
-            .rating-filter {
-                align-items: flex-start;
-                flex-direction: column;
-                gap: 6px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="./css/rating.css">
+    <script src="./js/storage.js" defer></script>
+    <script src="./js/loader.js" defer></script>
+    <script src="./js/rating.js" defer></script>
 </head>
 <body class="penalty-page">
-<div id="page-loader" class="page-loader" aria-busy="true" aria-live="polite"
-     data-preload="./assets/football.png">
-    <div class="page-loader__inner">
-        <div class="page-loader__spinner" aria-hidden="true"></div>
-        <p class="page-loader__text">Загрузка…</p>
+    <div id="page-loader" class="page-loader" aria-busy="true" aria-live="polite"
+         data-preload="./assets/images/football.png">
+        <div class="page-loader__inner">
+            <div class="page-loader__spinner" aria-hidden="true"></div>
+            <p class="page-loader__text">Загрузка…</p>
+        </div>
     </div>
-</div>
-<main class="penalty-app">
-    <header class="hud">
-        <div class="brand">
-            <img src="assets/images/football.png" alt="">
-            FOOTBALL MASTER
-        </div>
-        <div class="hud-actions">
-            <a class="secondary" href="./index.html">На старт</a>
-        </div>
-    </header>
 
-    <section class="rating">
-        <h1>Рейтинг игроков</h1>
-        <p id="last-result">Последняя игра</p>
-        <div class="rating-filter">
-            <label for="mode-filter">Режим</label>
-            <select id="mode-filter"></select>
-        </div>
-        <div id="table-wrap"></div>
-        <div class="rating-actions">
-            <a href="./index.html">Новая игра</a>
-            <a href="../index.html">На основной сайт</a>
-        </div>
-    </section>
-</main>
+    <main class="penalty-app">
+        <header class="hud">
+            <div class="brand">
+                <img src="./assets/images/football.png" alt="">
+                FOOTBALL MASTER
+            </div>
+            <div class="hud-actions">
+                <a class="secondary" href="./index.html">На старт</a>
+            </div>
+        </header>
 
-<script src="./js/storage.js"></script>
-<script src="./js/loader.js"></script>
-<script>
-    (function () {
-        const storage = window.GameStorage;
-        const MATCH_MODE = "match1v1";
-        const RATING_MODES = ["penalty", "goalkeeper", MATCH_MODE];
+        <section class="rating" aria-labelledby="rating-title">
+            <h1 id="rating-title">Рейтинг игроков</h1>
+            <p id="last-result" aria-live="polite">Загрузка результатов…</p>
 
-        function isRatingRecord(record) {
-            return Boolean(record) && RATING_MODES.indexOf(record.mode) !== -1;
-        }
+            <div class="rating-filter">
+                <label for="mode-filter">Режим</label>
+                <select id="mode-filter">
+                    <option value="penalty">Пенальти</option>
+                    <option value="goalkeeper">Вратарь</option>
+                    <option value="match1v1">Матч 1 на 1</option>
+                </select>
+            </div>
 
-        function matchScoreOf(record) {
-            const matchScore = (record && record.matchScore) || {};
-            const left = Number(matchScore.left != null ? matchScore.left : record && record.leftScore) || 0;
-            const right = Number(matchScore.right != null ? matchScore.right : record && record.rightScore) || 0;
-            return { left: left, right: right };
-        }
+            <div id="table-wrap" aria-live="polite"></div>
 
-        function leftPlayerName(record) {
-            return (record && record.name) || "Игрок 1";
-        }
-
-        function rightPlayerName(record) {
-            return (record && (record.player2Name || record.opponentName)) || "Игрок 2";
-        }
-
-        function winnerOf(record) {
-            const score = matchScoreOf(record);
-            if (score.left === score.right) {
-                return { side: "draw", name: "Ничья" };
-            }
-            return score.left > score.right
-                ? { side: "left", name: leftPlayerName(record) }
-                : { side: "right", name: rightPlayerName(record) };
-        }
-
-        const allPlayers = storage.getPlayers();
-        const ratingPlayers = allPlayers.filter(isRatingRecord);
-        const last = ratingPlayers.slice().sort(function (a, b) {
-            return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
-        })[0];
-
-        const lastResultElement = document.getElementById("last-result");
-
-        if (last && last.mode === MATCH_MODE) {
-            const score = matchScoreOf(last);
-            const winner = winnerOf(last);
-            const outcome = winner.side === "draw" ? "Ничья." : "Победил " + winner.name + ".";
-            lastResultElement.textContent =
-                "Последний сохраненный матч 1 на 1: " +
-                leftPlayerName(last) + " " + score.left + " : " + score.right + " " + rightPlayerName(last) +
-                ". " + outcome;
-        } else {
-            lastResultElement.textContent = last
-                ? "Последний сохраненный результат: " + last.name + " - " + last.score + " очков, пройдено уровней: " + (last.completedLevels || 0) + "."
-                : "Пока нет завершенных игр. Сыграй первый матч!";
-        }
-
-        const filter = document.getElementById("mode-filter");
-        const wrap = document.getElementById("table-wrap");
-
-        function addOption(value, label) {
-            const option = document.createElement("option");
-            option.value = value;
-            option.textContent = label;
-            filter.appendChild(option);
-        }
-
-        addOption("penalty", storage.getModeLabel("penalty"));
-        addOption("goalkeeper", storage.getModeLabel("goalkeeper"));
-
-        const matchLabel = (typeof storage.getModeLabel === "function" && storage.getModeLabel(MATCH_MODE)) || "Матч 1 на 1";
-        addOption(MATCH_MODE, matchLabel === MATCH_MODE ? "Матч 1 на 1" : matchLabel);
-
-        filter.value = "penalty";
-
-        function getMatchRecords() {
-            try {
-                return (storage.getPlayers() || []).filter(function (record) {
-                    return record && record.mode === MATCH_MODE;
-                });
-            } catch (error) {
-                return [];
-            }
-        }
-
-        function sortByDate(list) {
-            list.sort(function (a, b) {
-                return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
-            });
-            return list;
-        }
-
-        function renderMatchTable(list) {
-            wrap.innerHTML = "";
-
-            if (!list.length) {
-                wrap.innerHTML = '<div class="empty">Пока нет сыгранных матчей 1 на 1</div>';
-                return;
-            }
-
-            const table = document.createElement("table");
-            table.innerHTML =
-                "<thead><tr>" +
-                "<th>#</th>" +
-                "<th>Игрок 1</th>" +
-                "<th>Игрок 2</th>" +
-                "<th>Счет</th>" +
-                "<th>Победитель</th>" +
-                "<th>Дата</th>" +
-                "</tr></thead>";
-
-            const body = document.createElement("tbody");
-
-            list.forEach(function (record, index) {
-                const score = matchScoreOf(record);
-                const winner = winnerOf(record);
-                const row = document.createElement("tr");
-                if (winner.side === "draw") row.classList.add("is-draw");
-
-                [
-                    index + 1,
-                    leftPlayerName(record),
-                    rightPlayerName(record),
-                    score.left + " : " + score.right
-                ].forEach(function (value) {
-                    const cell = document.createElement("td");
-                    cell.textContent = value;
-                    row.appendChild(cell);
-                });
-
-                const winnerCell = document.createElement("td");
-                winnerCell.className = "rating-winner";
-                winnerCell.textContent = winner.name;
-                row.appendChild(winnerCell);
-
-                const dateCell = document.createElement("td");
-                dateCell.textContent = storage.formatDate(record.completedAt);
-                row.appendChild(dateCell);
-
-                body.appendChild(row);
-            });
-
-            table.appendChild(body);
-            wrap.appendChild(table);
-        }
-
-        function renderClassicTable(list) {
-            wrap.innerHTML = "";
-
-            if (!list.length) {
-                wrap.innerHTML = '<div class="empty">Таблица пока пуста</div>';
-                return;
-            }
-
-            const table = document.createElement("table");
-            table.innerHTML =
-                "<thead><tr>" +
-                "<th>#</th>" +
-                "<th>Игрок</th>" +
-                "<th>Очки</th>" +
-                "<th>Режим</th>" +
-                "<th>Сложность</th>" +
-                "<th>Уровни</th>" +
-                "<th>Дата</th>" +
-                "</tr></thead>";
-
-            const body = document.createElement("tbody");
-
-            list.forEach(function (record, index) {
-                const tr = document.createElement("tr");
-                const cells = [
-                    index + 1,
-                    record.name,
-                    record.score,
-                    record.modeLabel || storage.getModeLabel(record.mode) || record.mode,
-                    record.difficultyLabel || storage.getDifficultyLabel(record.difficulty) || record.difficulty,
-                    record.completedLevels || 0,
-                    storage.formatDate(record.completedAt)
-                ];
-
-                cells.forEach(function (value) {
-                    const td = document.createElement("td");
-                    td.textContent = value;
-                    tr.appendChild(td);
-                });
-
-                body.appendChild(tr);
-            });
-
-            table.appendChild(body);
-            wrap.appendChild(table);
-        }
-
-        function render() {
-            const mode = filter.value;
-
-            if (mode === MATCH_MODE) {
-                renderMatchTable(sortByDate(getMatchRecords()));
-                return;
-            }
-
-            const list = (storage.getLeaderboard(mode) || []).slice();
-            list.sort(function (a, b) {
-                const scoreDifference = (Number(b.score) || 0) - (Number(a.score) || 0);
-                if (scoreDifference) return scoreDifference;
-
-                const levelDifference = (Number(b.completedLevels) || 0) - (Number(a.completedLevels) || 0);
-                if (levelDifference) return levelDifference;
-
-                const nameDifference = String(a.name || "").localeCompare(String(b.name || ""), "ru");
-                if (nameDifference) return nameDifference;
-
-                return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
-            });
-
-            renderClassicTable(list);
-        }
-
-        filter.addEventListener("change", render);
-        render();
-    })();
-</script>
+            <div class="rating-actions">
+                <a href="./index.html">Новая игра</a>
+                <a href="../index.html">На основной сайт</a>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

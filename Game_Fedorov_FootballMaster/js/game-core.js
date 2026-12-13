@@ -79,9 +79,9 @@
     window.GameSounds = {
         play: function (name) {
             const sounds = {
-                goal: "./assets/goal.mp3",
-                safe: "./assets/safe.mp3",
-                miss: "./assets/miss.mp3"
+                goal: "./assets/audio/goal.mp3",
+                safe: "./assets/audio/safe.mp3",
+                miss: "./assets/audio/miss.mp3"
             };
 
             if (!sounds[name]) return;

@@ -98,19 +98,19 @@
             return image;
         }
 
-        const leftGoal = createImage("match-goal match-goal-left", "./assets/goal_left.png", "Левые футбольные ворота");
-        const rightGoal = createImage("match-goal match-goal-right", "./assets/goal_right.png", "Правые футбольные ворота");
+        const leftGoal = createImage("match-goal match-goal-left", "./assets/images/goal_left.png", "Левые футбольные ворота");
+        const rightGoal = createImage("match-goal match-goal-right", "./assets/images/goal_right.png", "Правые футбольные ворота");
         const leftPlayer = document.createElement("div");
         leftPlayer.className = "match-player match-player-left";
         leftPlayer.setAttribute("aria-label", playerNames.left);
-        const leftBody = createImage("match-player__body", "./assets/player_left.png", "");
-        const leftLeg = createImage("match-player__leg", "./assets/player_left_leg.png", "");
+        const leftBody = createImage("match-player__body", "./assets/images/player_left.png", "");
+        const leftLeg = createImage("match-player__leg", "./assets/images/player_left_leg.png", "");
         leftPlayer.append(leftBody, leftLeg);
         const rightPlayer = document.createElement("div");
         rightPlayer.className = "match-player match-player-right";
         rightPlayer.setAttribute("aria-label", playerNames.right);
-        const rightBody = createImage("match-player__body", "./assets/player_right.png", "");
-        const rightLeg = createImage("match-player__leg", "./assets/player_right_leg.png", "");
+        const rightBody = createImage("match-player__body", "./assets/images/player_right.png", "");
+        const rightLeg = createImage("match-player__leg", "./assets/images/player_right_leg.png", "");
         rightPlayer.append(rightBody, rightLeg);
 
         field.insertBefore(leftGoal, ball);

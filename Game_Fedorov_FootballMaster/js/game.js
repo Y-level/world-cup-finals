@@ -509,7 +509,7 @@
 
             if (level < 3 && passed) {
                 setText("resultTitle", `Уровень ${level} пройден!`);
-                setText("resultText", `${details} Ворота на следующем уровне станут немного уже, а вратарь — быстрее.`);
+                setText("resultText", `${details} Ворота на следующем уровне станут немного уже, а вратарь - быстрее.`);
                 $("continueBtn").textContent = "Следующий уровень";
                 $("continueBtn").onclick = () => {
                     level++;

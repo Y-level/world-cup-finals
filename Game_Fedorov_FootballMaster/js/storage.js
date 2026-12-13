@@ -208,7 +208,7 @@
 
     function formatDate(iso) {
         const date = new Date(iso);
-        if (Number.isNaN(date.getTime())) return String(iso || "—");
+        if (Number.isNaN(date.getTime())) return String(iso || "-");
 
         const day = String(date.getDate()).padStart(2, "0");
         const month = String(date.getMonth() + 1).padStart(2, "0");

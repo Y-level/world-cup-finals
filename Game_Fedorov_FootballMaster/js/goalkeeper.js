@@ -34,14 +34,14 @@
             Object.assign(document.createElement("img"), {
                 id: "goalkeeperGoal",
                 className: "goalkeeper-goal",
-                src: "./assets/goal2.png",
+                src: "./assets/images/goal2.png",
                 alt: "Футбольные ворота",
                 draggable: false
             }),
             Object.assign(document.createElement("img"), {
                 id: "keeperBall",
                 className: "goalkeeper-ball",
-                src: "./assets/football.png",
+                src: "./assets/images/football.png",
                 alt: "Футбольный мяч",
                 draggable: false
             }),
@@ -60,14 +60,14 @@
             Object.assign(document.createElement("img"), {
                 id: "keeperGloveRight",
                 className: "goalkeeper-glove-face goalkeeper-glove-front",
-                src: "./assets/glove_right.png",
+                src: "./assets/images/glove_right.png",
                 alt: "",
                 draggable: false
             }),
             Object.assign(document.createElement("img"), {
                 id: "keeperGloveRightBack",
                 className: "goalkeeper-glove-face goalkeeper-glove-back",
-                src: "./assets/glove_right_back.png",
+                src: "./assets/images/glove_right_back.png",
                 alt: "",
                 draggable: false
             })
@@ -76,7 +76,7 @@
         gloves.append(
             Object.assign(document.createElement("img"), {
                 id: "keeperGloveLeft",
-                src: "./assets/glove_left.png",
+                src: "./assets/images/glove_left.png",
                 alt: "",
                 draggable: false
             }),
