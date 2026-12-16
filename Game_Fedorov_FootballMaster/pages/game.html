@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#263d50">
   <title>Football Master - Игра</title>
-  <link rel="stylesheet" href="./css/game.css">
-  <link rel="stylesheet" href="./css/penalty.css">
-  <link rel="stylesheet" href="./css/goalkeeper.css">
-  <link rel="stylesheet" href="./css/match1v1.css">
+  <link rel="stylesheet" href="../css/game.css">
+  <link rel="stylesheet" href="../css/penalty.css">
+  <link rel="stylesheet" href="../css/goalkeeper.css">
+  <link rel="stylesheet" href="../css/match1v1.css">
 </head>
 <body class="penalty-page">
 <div id="page-loader" class="page-loader" aria-busy="true" aria-live="polite"
-     data-preload="./assets/images/football.png,./assets/images/goal.png,./assets/images/goal2.png,./assets/images/keeper.png,./assets/images/grass-tile.png,./assets/images/sky.jpg,./assets/images/background.png,./assets/images/glove_left.png,./assets/images/glove_right.png,./assets/images/glove_right_back.png,./assets/images/goal_left.png,./assets/images/goal_right.png,./assets/images/player_left.png,./assets/images/player_left_leg.png,./assets/images/player_right.png,./assets/images/player_right_leg.png">
+     data-preload="../images/football.png,../images/goal.png,../images/goal2.png,../images/keeper.png,../images/grass-tile.png,../images/sky.jpg,../images/background.png,../images/glove_left.png,../images/glove_right.png,../images/glove_right_back.png,../images/goal_left.png,../images/goal_right.png,../images/player_left.png,../images/player_left_leg.png,../images/player_right.png,../images/player_right_leg.png">
   <div class="page-loader__inner">
     <div class="page-loader__spinner" aria-hidden="true"></div>
     <p class="page-loader__text">Загрузка игры…</p>
@@ -21,7 +21,7 @@
 <main class="penalty-app">
   <header class="hud">
     <div class="brand">
-      <img src="assets/images/football.png" alt="">
+      <img src="../images/football.png" alt="">
       <span>FOOTBALL MASTER</span>
     </div>
     <div class="stats">
@@ -47,12 +47,12 @@
   </section>
 
   <section id="field" class="field" aria-label="Игровое поле">
-    <img id="goal" class="goal" src="assets/images/goal.png" alt="Футбольные ворота">
-    <img id="keeper" class="keeper" src="assets/images/keeper.png" alt="Вратарь">
+    <img id="goal" class="goal" src="../images/goal.png" alt="Футбольные ворота">
+    <img id="keeper" class="keeper" src="../images/keeper.png" alt="Вратарь">
     <svg id="trajectory" class="trajectory" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
       <path id="aimPath" d="" />
     </svg>
-    <img id="ball" class="ball" src="assets/images/football.png" alt="Футбольный мяч" draggable="false">
+    <img id="ball" class="ball" src="../images/football.png" alt="Футбольный мяч" draggable="false">
     <div id="shotResult" class="shot-result" aria-live="assertive"></div>
     <div class="power-wrap">
       <div class="power-label">СИЛА УДАРА <b id="powerValue">0%</b></div>
@@ -66,7 +66,7 @@
         <h2>Пауза</h2>
         <p>Игровое время и действия остановлены.</p>
         <button id="resumeBtn" class="primary">Продолжить</button>
-        <a class="secondary" href="./index.html">Выйти на старт</a>
+        <a class="secondary" href="../index.html">Выйти на старт</a>
       </div>
     </div>
 
@@ -77,7 +77,7 @@
         <button id="continueBtn" class="primary" hidden>Продолжить</button>
         <button id="restartBtn" class="secondary" type="button" hidden>Начать заново</button>
         <button id="finishGameBtn" class="secondary" type="button">Выйти</button>
-        <a class="secondary" href="./rating.html">Рейтинг</a>
+        <a class="secondary" href="rating.html">Рейтинг</a>
       </div>
     </div>
   </section>
@@ -88,9 +88,9 @@
   </div>
 </main>
 
-<script src="./js/storage.js"></script>
-<script src="./js/loader.js"></script>
-<script src="./js/game-core.js"></script>
-<script src="./js/game.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/loader.js"></script>
+<script src="../js/game-core.js"></script>
+<script src="../js/game.js"></script>
 </body>
 </html>

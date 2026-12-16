@@ -98,19 +98,19 @@
             return image;
         }
 
-        const leftGoal = createImage("match-goal match-goal-left", "./assets/images/goal_left.png", "Левые футбольные ворота");
-        const rightGoal = createImage("match-goal match-goal-right", "./assets/images/goal_right.png", "Правые футбольные ворота");
+        const leftGoal = createImage("match-goal match-goal-left", "../images/goal_left.png", "Левые футбольные ворота");
+        const rightGoal = createImage("match-goal match-goal-right", "../images/goal_right.png", "Правые футбольные ворота");
         const leftPlayer = document.createElement("div");
         leftPlayer.className = "match-player match-player-left";
         leftPlayer.setAttribute("aria-label", playerNames.left);
-        const leftBody = createImage("match-player__body", "./assets/images/player_left.png", "");
-        const leftLeg = createImage("match-player__leg", "./assets/images/player_left_leg.png", "");
+        const leftBody = createImage("match-player__body", "../images/player_left.png", "");
+        const leftLeg = createImage("match-player__leg", "../images/player_left_leg.png", "");
         leftPlayer.append(leftBody, leftLeg);
         const rightPlayer = document.createElement("div");
         rightPlayer.className = "match-player match-player-right";
         rightPlayer.setAttribute("aria-label", playerNames.right);
-        const rightBody = createImage("match-player__body", "./assets/images/player_right.png", "");
-        const rightLeg = createImage("match-player__leg", "./assets/images/player_right_leg.png", "");
+        const rightBody = createImage("match-player__body", "../images/player_right.png", "");
+        const rightLeg = createImage("match-player__leg", "../images/player_right_leg.png", "");
         rightPlayer.append(rightBody, rightLeg);
 
         field.insertBefore(leftGoal, ball);
@@ -861,7 +861,7 @@
                 if (resultText) resultText.textContent = "Не удалось начать новый матч. Проверь доступ к сохранению данных сайта.";
                 return;
             }
-            location.href = "./game.html";
+            location.reload();
         }
 
         function frameLoop(now) {
@@ -917,7 +917,7 @@
         resumeButton.addEventListener("click", resume);
         restartButton.addEventListener("click", restartSamePlayers);
         finishGameButton.addEventListener("click", function () {
-            location.href = "./index.html";
+            location.href = "../index.html";
         });
         finishButton.addEventListener("click", function () {
             finishMatch(false);

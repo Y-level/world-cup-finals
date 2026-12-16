@@ -9,7 +9,7 @@
     }
 
     function redirectToStart() {
-        location.replace("./index.html");
+        location.replace("../index.html");
     }
 
     function clamp(value, min, max) {
@@ -43,7 +43,7 @@
                 window.GameStorage.addResult(result);
                 session.status = "finished";
                 window.GameStorage.saveSession(session);
-                location.href = "./index.html";
+                location.href = "../index.html";
             } catch (_) {
                 saving = false;
                 if (button) button.disabled = false;
@@ -64,7 +64,7 @@
             setText("resultText", "Не удалось начать новую игру. Проверь доступ к сохранению данных сайта.");
             return;
         }
-        location.href = "./game.html";
+        location.reload();
     }
 
     window.GameCore = {
@@ -79,9 +79,9 @@
     window.GameSounds = {
         play: function (name) {
             const sounds = {
-                goal: "./assets/audio/goal.mp3",
-                safe: "./assets/audio/safe.mp3",
-                miss: "./assets/audio/miss.mp3"
+                goal: "../audios/goal.mp3",
+                safe: "../audios/safe.mp3",
+                miss: "../audios/miss.mp3"
             };
 
             if (!sounds[name]) return;

@@ -15,7 +15,7 @@
         if (mode === "goalkeeper" || mode === "match1v1") {
             const isMatch = mode === "match1v1";
             const script = document.createElement("script");
-            script.src = isMatch ? "./js/match1v1.js" : "./js/goalkeeper.js";
+            script.src = isMatch ? "../js/match1v1.js" : "../js/goalkeeper.js";
             script.onload = function () {
                 const bootGame = isMatch ? window.bootMatch1v1Game : window.bootGoalkeeperGame;
                 if (typeof bootGame === "function") bootGame();

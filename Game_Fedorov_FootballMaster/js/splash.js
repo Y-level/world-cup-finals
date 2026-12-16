@@ -187,7 +187,7 @@
                 formError.hidden = false;
                 return;
             }
-            window.location.href = "./game.html";
+            window.location.href = "./pages/game.html";
         } catch (error) {
             formError.hidden = false;
         }
